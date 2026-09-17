@@ -31,7 +31,7 @@ import {TitleBanner} from '@components/Library/TitleBanner/TitleBanner';
 import {LibraryBooksData, EGWhiteData} from '@constants/LibraryBooksData';
 
 const currentYearBooks = LibraryBooksData.filter(
-  item => item.date >= parseInt(CalendarUtil.currentYear).toString()
+  item => item.date >= parseInt(CalendarUtil.currentYear).toString(),
 ).sort((a, b) => parseInt(a.date) - parseInt(b.date));
 
 const previousYearBooks = LibraryBooksData.filter(

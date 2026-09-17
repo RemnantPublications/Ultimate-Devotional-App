@@ -1,5 +1,6 @@
 import React, {createContext, useState} from 'react';
 import auth from '@react-native-firebase/auth';
+import {Alert} from 'react-native';
 import {
   GoogleSignin,
   statusCodes,
@@ -80,12 +81,27 @@ export const AuthProvider = ({children}) => {
         },
 
         logout: async () => {
+          const isGoogleUser = auth().currentUser?.providerData?.some(
+            provider => provider.providerId === 'google.com',
+          );
           try {
-            await GoogleSignin.revokeAccess();
-            await GoogleSignin.signOut();
+            // End the app session independently of the social provider.
             await auth().signOut();
+            setUser(null);
+            setError('');
           } catch (e) {
             setError(e.message);
+            Alert.alert('Could not log out', 'Please try again.');
+            return;
+          }
+
+          if (isGoogleUser) {
+            try {
+              await GoogleSignin.signOut();
+            } catch (e) {
+              // Provider cleanup must not prevent Firebase logout.
+              console.warn('Google sign-out cleanup failed:', e.code);
+            }
           }
         },
 

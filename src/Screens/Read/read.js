@@ -30,6 +30,14 @@ export const ReadScreen = ({route, navigation}) => {
   const bookTitle = bookData?.book || BookTitles.Bridegroom;
   const bookCover = bookData?.cover || Images.Bridegroom;
 
+  const requestedDay = route?.params?.dayIndex;
+  const initialDay =
+    Number.isInteger(requestedDay) &&
+    requestedDay >= 1 &&
+    requestedDay < dataBook.length
+      ? requestedDay
+      : todayDayNumber();
+
   const [changeTextSize, setChangeTextSize] = React.useState(0);
   const [showTrackPlayer, setShowTrackPlayer] = React.useState(false);
   const [modalDate, setModalDate] = React.useState(
@@ -39,7 +47,7 @@ export const ReadScreen = ({route, navigation}) => {
     moment().format(CalendarUtil.month),
   );
   const [audioDate, setAudioDate] = React.useState(todayDayNumber());
-  const [refSwiper, setRefSwiper] = React.useState();
+  const refSwiper = React.useRef(null);
   const [selectedDay, setSelectedDay] = React.useState(todayDayNumber());
   const [showBookmark, setShowBookmark] = React.useState(false);
 
@@ -99,7 +107,7 @@ export const ReadScreen = ({route, navigation}) => {
     try {
       let dateNumber = getDayNumber(selectedDay);
       setAudioDate(dateNumber);
-      refSwiper.scrollToIndex({animated: false, index: dateNumber});
+      refSwiper.current.scrollToIndex({animated: false, index: dateNumber});
     } catch (e) {
       Alert.alert('Scrolled out of bound', 'Please check the date.');
     }
@@ -139,6 +147,17 @@ export const ReadScreen = ({route, navigation}) => {
     };
   }, []);
 
+  React.useEffect(() => {
+    const date = getDateFromDay(initialDay);
+    setAudioDate(initialDay);
+    setSelectedDay(initialDay);
+    setToolbarDate(moment(date).format(CalendarUtil.month));
+    setModalDate(moment(date).format(CalendarUtil.calendarModalFormat));
+    chapterIndex.current = moment(date).format('MM-DD');
+    setShowTrackPlayer(false);
+    handleStopPlayer();
+  }, [initialDay, bookTitle, route?.params?.searchRequestId]);
+
   const _renderItem = React.useCallback(
     ({item}) => {
       return (
@@ -175,7 +194,8 @@ export const ReadScreen = ({route, navigation}) => {
         />
 
         <FlatList
-          ref={ref => setRefSwiper(ref)}
+          key={`${bookTitle}:${route?.params?.searchRequestId || 'library'}`}
+          ref={refSwiper}
           data={dataBook}
           viewabilityConfig={viewConfigRef.current}
           onViewableItemsChanged={onViewableItemsChanged.current}
@@ -184,7 +204,7 @@ export const ReadScreen = ({route, navigation}) => {
           renderItem={_renderItem}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
-          initialScrollIndex={todayDayNumber()}
+          initialScrollIndex={initialDay}
           getItemLayout={getItemLayout}
           initialNumToRender={4}
           scrollEnabled={true}

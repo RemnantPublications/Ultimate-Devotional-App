@@ -25,10 +25,10 @@ export const EmptyRead = () => {
           <Text style={styles.blueText} onPress={subscribeHandler}>
             Subscribe
           </Text>{' '}
-          or{' '}
+          {/* or{' '}
           <Text style={styles.blueText} onPress={claimCouponHandler}>
             Claim a coupon
-          </Text>{' '}
+          </Text>{' '} */}
           to unlock all the contents.{' '}
         </Text>
       </View>

@@ -25,6 +25,8 @@ export const BookList = ({data, navigation, darkMode}) => {
     } else {
       navigation.navigate('Read', {
         bookData: selectedData,
+        dayIndex: undefined,
+        searchRequestId: undefined,
       });
     }
   };

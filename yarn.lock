@@ -1798,10 +1798,10 @@
   "resolved" "https://registry.npmjs.org/@react-native-firebase/storage/-/storage-13.1.0.tgz"
   "version" "13.1.0"
 
-"@react-native-google-signin/google-signin@^12.2.1":
-  "integrity" "sha512-qt2Cb+bN2NS8BBT06M3UbLVS1gaSYTenNh4uZtPNmyJC23xZAynLkuhvsC6gmeEnxcj0wLVUn1Es+LSHw0OhVQ=="
-  "resolved" "https://registry.npmjs.org/@react-native-google-signin/google-signin/-/google-signin-12.2.1.tgz"
-  "version" "12.2.1"
+"@react-native-google-signin/google-signin@7.0.0-alpha.3":
+  "integrity" "sha512-LhI4eycxYx5T5IBB0kinEoE71Who3Fk67Y3z13PyloVa0XpgVc/ikYZzeZpFXoVvJmsHexS/NYGpd7Nau1IYQg=="
+  "resolved" "https://registry.npmjs.org/@react-native-google-signin/google-signin/-/google-signin-7.0.0-alpha.3.tgz"
+  "version" "7.0.0-alpha.3"
 
 "@react-native-vector-icons/common@^11.0.0":
   "integrity" "sha512-Ee0UAOsJRAUKb/yzs6qRSuxxLX7LbyQP/jikik9HZwfSCO81MkHwklXbYg6/+NAaYPyLCa3VsATorWY3f5M3lQ=="

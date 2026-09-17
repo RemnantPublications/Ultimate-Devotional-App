@@ -526,10 +526,10 @@ PODS:
     - GoogleUtilities/Environment (~> 7.7)
     - nanopb (< 2.30911.0, >= 2.30908.0)
     - PromisesObjC (< 3.0, >= 1.2)
-  - GoogleSignIn (6.2.4):
-    - AppAuth (~> 1.5)
-    - GTMAppAuth (~> 1.3)
-    - GTMSessionFetcher/Core (< 3.0, >= 1.1)
+  - GoogleSignIn (6.0.2):
+    - AppAuth (~> 1.4)
+    - GTMAppAuth (~> 1.0)
+    - GTMSessionFetcher/Core (~> 1.1)
   - GoogleUtilities/AppDelegateSwizzler (7.13.3):
     - GoogleUtilities/Environment
     - GoogleUtilities/Logger
@@ -599,8 +599,8 @@ PODS:
   - nanopb/encode (2.30908.0)
   - OpenSSL-Universal (1.1.180)
   - PromisesObjC (2.4.0)
-  - PurchasesHybridCommon (13.15.2):
-    - RevenueCat (= 5.14.5)
+  - PurchasesHybridCommon (13.21.0):
+    - RevenueCat (= 5.18.0)
   - RCT-Folly (2021.06.28.00-v2):
     - boost
     - DoubleConversion
@@ -873,7 +873,7 @@ PODS:
     - React-jsi (= 0.67.5)
     - React-logger (= 0.67.5)
     - React-perflogger (= 0.67.5)
-  - RevenueCat (5.14.5)
+  - RevenueCat (5.18.0)
   - RNAppleAuthentication (2.2.2):
     - React-Core
   - RNBootSplash (3.2.7):
@@ -911,13 +911,13 @@ PODS:
     - RNFBApp
   - RNGestureHandler (2.9.0):
     - React-Core
-  - RNGoogleSignin (9.0.2):
-    - GoogleSignIn (~> 6.2)
+  - RNGoogleSignin (7.0.0-alpha.3):
+    - GoogleSignIn (~> 6.0.0)
     - React-Core
   - RNIap (9.0.4):
     - React-Core
-  - RNPurchases (8.5.1):
-    - PurchasesHybridCommon (= 13.15.2)
+  - RNPurchases (8.7.0):
+    - PurchasesHybridCommon (= 13.21.0)
     - React-Core
   - RNScreens (3.31.1):
     - React-Core
@@ -1202,7 +1202,7 @@ SPEC CHECKSUMS:
   glog: 85ecdd10ee8d8ec362ef519a6a45ff9aa27b2e85
   GoogleAppMeasurement: a3311dbcf3ea651e5a070fe8559b57c174ada081
   GoogleDataTransport: 6c09b596d841063d76d4288cc2d2f42cc36e1e2a
-  GoogleSignIn: 5651ce3a61e56ca864160e79b484cd9ed3f49b7a
+  GoogleSignIn: fd381840dbe7c1137aa6dc30849a5c3e070c034a
   GoogleUtilities: ea963c370a38a8069cc5f7ba4ca849a60b6d7d15
   "gRPC-C++": 13d8ccef97d5c3c441b7e3c529ef28ebee86fad2
   gRPC-Core: 4afa11bfbedf7cdecd04de535a9e046893404ed5
@@ -1215,7 +1215,7 @@ SPEC CHECKSUMS:
   nanopb: a0ba3315591a9ae0a16a309ee504766e90db0c96
   OpenSSL-Universal: 1aa4f6a6ee7256b83db99ec1ccdaa80d10f9af9b
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
-  PurchasesHybridCommon: 8af6bb6d85b794dc47ccef1b536ed0e677c789ea
+  PurchasesHybridCommon: 9691d74a051f30858360d78936d59dc14575014e
   RCT-Folly: 96e860489a846babd2d615e2d2887d5f45c1ae31
   RCTRequired: 412e994c1e570cf35378a32c18fd46e50634938b
   RCTTypeSafety: ef27340c728e6d673af345ed69e479a010c8a2d8
@@ -1244,7 +1244,7 @@ SPEC CHECKSUMS:
   React-RCTVibration: c3b8a3245267a3849b0c7cb91a37606bf5f3aa65
   React-runtimeexecutor: 434efc9e5b6d0f14f49867f130b39376c971c1aa
   ReactCommon: bb6b907c321d4e560d18f6886611cb0bd3488834
-  RevenueCat: 4c0e809f7c7428cbe8d79cbb9a0dc7551e71e74e
+  RevenueCat: e825836f5d6baa870c53d7281be25a5fd91abd91
   RNAppleAuthentication: 4272012a6745519a2411889894eb69a3f553c9f9
   RNBootSplash: 38fc08717e0b24b3395396227095707d039505bf
   RNCAsyncStorage: c91d753ede6dc21862c4922cd13f98f7cfde578e
@@ -1259,9 +1259,9 @@ SPEC CHECKSUMS:
   RNFBFirestore: a116145b1caa8db254c2d6a3f4d70f870af486c4
   RNFBStorage: 627095f13893fdbcf3806dc1f4c656e1144a971a
   RNGestureHandler: 5fe9e4f847b51d8cc9006cec6c7dc6718dd82809
-  RNGoogleSignin: b906dc34ae02bfbebeeb0df17c93e6e8c10ef17b
+  RNGoogleSignin: 587b0c40d5cbcfa02be6d5efe25797de425c2735
   RNIap: 0ca8c269e42f3bb5b073e47a93c0a35eac53648b
-  RNPurchases: cf7cb4868671b9929727165103e7ccba39dd1951
+  RNPurchases: 2c8780f3b7be8af8cd6f3f3740ba4176465d1d0a
   RNScreens: 8751a7ce23739a63814586b069720ce72e1a7a28
   RNSVG: d7cb8bd34550cf4c4fc7edd7ac627905e2b71f3f
   RNVectorIcons: 1f688883f7dfb5b346a03689800a88c5e3376029

@@ -25,7 +25,7 @@
     "@react-native-firebase/crashlytics": "13.1.0",
     "@react-native-firebase/firestore": "^13.1.0",
     "@react-native-firebase/storage": "13.1.0",
-    "@react-native-google-signin/google-signin": "^12.2.1",
+    "@react-native-google-signin/google-signin": "7.0.0-alpha.3",
     "@react-native-vector-icons/ionicons": "^7.4.0",
     "@react-navigation/bottom-tabs": "^6.6.1",
     "@react-navigation/native": "^6.1.18",
