@@ -22,6 +22,15 @@ import {DeleteAccountConfirmBox} from '@components/ConfirmDeleteAccount/confirm'
 import {ToggleMessage} from '@components/Toggle/ToggleMessage';
 import {ConfirmBox} from '@components/ConfirmBox/confirmBox';
 import {Platform} from 'react-native';
+import {useDispatch} from 'react-redux';
+import {
+  setHighlight,
+  isSubscribed,
+  isCouponActive,
+  couponExpired,
+} from '@actions/action';
+import {deleteAccount, deletionErrorMessage} from '@utils/accountDeletion';
+import {createFirebaseDeletionSteps} from '@utils/accountDeletionFirebase';
 
 const menuItems = [
   {
@@ -90,9 +99,11 @@ const MenuItems = ({iconName, navigateTo, itemTitle, onPress}) => {
 
 export const ProfileScreen = ({navigation}) => {
   const {colors} = useTheme();
-  const {user, logout} = React.useContext(AuthContext);
+  const {user, setUser, logout} = React.useContext(AuthContext);
+  const dispatch = useDispatch();
   const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false); // State for delete confirmation
+  const [deleting, setDeleting] = React.useState(false);
 
   const confirmLogoutHandler = action => {
     setConfirmLogout(action);
@@ -107,14 +118,36 @@ export const ProfileScreen = ({navigation}) => {
     logout();
   };
 
-  const deleteAccountConfirm = () => {
-    setConfirmDelete(false);
-    // Add account deletion logic here, for example, making an API call to delete the account
-    Alert.alert(
-      'Account Deleted',
-      'Your account has been successfully deleted.',
-    );
-    logout(); // Logout user after deletion
+  // Success is only shown after the account has actually been deleted.
+  const deleteAccountConfirm = async () => {
+    if (deleting) {
+      return;
+    }
+    setDeleting(true);
+    const steps = createFirebaseDeletionSteps({
+      setUser,
+      clearAccountState: () => {
+        dispatch(setHighlight([]));
+        dispatch(isSubscribed(false));
+        dispatch(isCouponActive(false));
+        dispatch(couponExpired(false));
+      },
+    });
+    try {
+      await deleteAccount({user, steps});
+      setConfirmDelete(false);
+      Alert.alert(
+        'Account Deleted',
+        'Your account and the highlights saved to it have been deleted.',
+      );
+    } catch (e) {
+      const message = deletionErrorMessage(e);
+      if (message) {
+        Alert.alert('Account Not Deleted', message);
+      }
+    } finally {
+      setDeleting(false);
+    }
   };
 
   React.useEffect(() => {
@@ -208,6 +241,7 @@ export const ProfileScreen = ({navigation}) => {
           buttonTitle="Delete"
           from="profile"
           onPressAction={deleteAccountConfirm}
+          busy={deleting}
           user={user}
           navigation={navigation}
         />

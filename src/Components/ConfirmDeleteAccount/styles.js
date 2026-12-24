@@ -39,4 +39,18 @@ export const styles = {
     fontSize: 16,
     color: Colors.themeBlue,
   },
+  notice: {
+    marginTop: 12,
+  },
+  linkText: {
+    marginTop: 8,
+    fontSize: 16,
+    color: Colors.themeBlue,
+    textDecorationLine: 'underline',
+  },
+  busyText: {
+    marginLeft: 10,
+    fontSize: 16,
+    color: Colors.gray800,
+  },
 };
