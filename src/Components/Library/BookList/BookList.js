@@ -7,7 +7,18 @@ import {StackScreens} from '@constants/Constants';
 import {bookDataHandler} from '@utils/bookDataHandler';
 import {CalendarUtil} from '@constants/CalendarUtil'; // ⬅️ make sure this is imported
 
-export const BookList = ({data, navigation, darkMode}) => {
+// currentYear: the local year (defaults to the device's current year).
+// startDayIndex: the day a book opens on (for example 1, January 1, for
+// an upcoming devotional). Without it the book opens on today's date.
+// caption: optional short note under each book.
+export const BookList = ({
+  data,
+  navigation,
+  darkMode,
+  currentYear = CalendarUtil.currentYear,
+  startDayIndex,
+  caption,
+}) => {
   let selectedData;
   const isSubscribedReducer = useSelector(state => state.isSubscribedReducer);
   const isSubscriptionActive = isSubscribedReducer.subscribed;
@@ -25,7 +36,7 @@ export const BookList = ({data, navigation, darkMode}) => {
     } else {
       navigation.navigate('Read', {
         bookData: selectedData,
-        dayIndex: undefined,
+        dayIndex: startDayIndex,
         searchRequestId: undefined,
       });
     }
@@ -36,13 +47,16 @@ export const BookList = ({data, navigation, darkMode}) => {
       data={data}
       horizontal
       showsHorizontalScrollIndicator={false}
+      keyExtractor={item => item.title}
       renderItem={({item}) => {
         const isFutureYear =
-          parseInt(item.date, 10) > parseInt(CalendarUtil.currentYear, 10);
+          parseInt(item.date, 10) > parseInt(currentYear, 10);
 
         return (
           <View style={styles.content}>
             <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`${item.title} ${item.date}`}
               onPress={() => onPressHandler(item.title)}
               style={styles.imgWrapper}>
               <View style={styles.imageContainer}>
@@ -59,6 +73,12 @@ export const BookList = ({data, navigation, darkMode}) => {
             <View style={{height: hp('2%')}} />
             <Text style={[styles.bookTitle, darkMode]}>{item.title}</Text>
             <Text style={[styles.bookTitle, darkMode]}>{item.date}</Text>
+
+            {!!caption && (
+              <Text style={[styles.caption, darkMode]}>
+                {typeof caption === 'function' ? caption(item) : caption}
+              </Text>
+            )}
           </View>
         );
       }}

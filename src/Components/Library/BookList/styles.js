@@ -20,6 +20,13 @@ export const styles = {
     textAlign: 'center',
     fontSize: wp('3.8%'),
   },
+  caption: {
+    marginTop: hp('0.8%'),
+    width: wp('50%'),
+    textAlign: 'center',
+    fontSize: wp('3.2%'),
+    opacity: 0.75,
+  },
   imageContainer: {
     position: 'relative',
     alignItems: 'center',

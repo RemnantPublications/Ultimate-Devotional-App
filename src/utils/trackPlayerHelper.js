@@ -126,6 +126,8 @@ const getBookRef = (bookTitle, date) => {
   } else if (bookTitle === BookTitles.GodSaid) {
     // bookDirectory = fetchAudioBooks.GodSaid;
     audioDirectory = AudioDir.GodSaid;
+  } else if (bookTitle === BookTitles.ThinkBigger) {
+    audioDirectory = AudioDir.ThinkBigger;
   }
   const todayDate = date;
 

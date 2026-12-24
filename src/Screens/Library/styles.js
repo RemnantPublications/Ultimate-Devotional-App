@@ -5,6 +5,9 @@ import {
 import Colors from '../../Styles/Colors';
 
 export const styles = {
+  centeredRow: {
+    alignItems: 'center',
+  },
   commentaryContent: {
     flexDirection: 'row',
     flexWrap: 'wrap',

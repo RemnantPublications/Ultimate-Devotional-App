@@ -3,6 +3,11 @@ import {BookTitles} from './Books';
 
 export const LibraryBooksData = [
   {
+    title: 'Think Bigger',
+    image: Images.ThinkBigger,
+    date: '2027',
+  },
+  {
     title: 'God Said',
     image: Images.GodSaid,
     date: '2026',

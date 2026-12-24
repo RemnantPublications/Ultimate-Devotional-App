@@ -19,9 +19,11 @@ import Colors from '@styles/Colors';
 import {useTheme} from '@theme/ThemeProvider';
 import {couponExpired} from '@actions/action';
 import {AuthContext} from '@navigation/authProvider';
-import {CalendarUtil} from '@constants/CalendarUtil';
 import {bookDataHandler} from '@utils/bookDataHandler';
-import {getLibrarySections} from '@utils/librarySections';
+import {getLibrarySections, groupByYear} from '@utils/librarySections';
+import {MIN_DAY_INDEX} from '@utils/dayToDate';
+import {useLocalDateKey} from '@utils/useLocalDateKey';
+import {CurrentDevotional} from '@components/Library/CurrentDevotional/CurrentDevotional';
 import {StackScreens, Title} from '@constants/Constants';
 import {isSubscribed, isCouponActive} from '@actions/action';
 import {BookList} from '@components/Library/BookList/BookList';
@@ -31,8 +33,22 @@ import {TitleBanner} from '@components/Library/TitleBanner/TitleBanner';
 import {LibraryBooksData, EGWhiteData} from '@constants/LibraryBooksData';
 
 export const LibraryScreen = ({navigation}) => {
-  const {featured: currentYearBooks, previous: previousYearBooks} =
-    getLibrarySections(LibraryBooksData, CalendarUtil.currentYear);
+  // Recomputed when the local day changes, so the sections stay right
+  // across midnight and New Year without restarting the app.
+  const todayKey = useLocalDateKey();
+  const currentYear = todayKey.slice(0, 4);
+
+  const {current, upcoming, previous, isFallback} = React.useMemo(
+    () => getLibrarySections(LibraryBooksData, currentYear),
+    [currentYear],
+  );
+  const upcomingByYear = React.useMemo(() => groupByYear(upcoming), [upcoming]);
+
+  const hasAccess = useSelector(
+    state =>
+      state.isSubscribedReducer.couponActive ||
+      state.isSubscribedReducer.subscribed,
+  );
   const {user} = React.useContext(AuthContext);
   const dispatch = useDispatch();
   const {colors, isDark} = useTheme();
@@ -58,6 +74,21 @@ export const LibraryScreen = ({navigation}) => {
   const navigateHandler = () => {
     navigation.navigate(StackScreens.EGWhiteScreen, {
       bookData: selectedData,
+    });
+  };
+
+  // Opens the Read tab on its default book (this year's devotional) at
+  // today's date. No book is pinned, so on January 1 the Read tab moves to
+  // the new year's devotional by itself. Same access rule as the covers.
+  const onReadToday = () => {
+    if (!hasAccess) {
+      navigation.navigate(StackScreens.PaywallScreen);
+      return;
+    }
+    navigation.navigate('Read', {
+      bookData: undefined,
+      dayIndex: undefined,
+      searchRequestId: `today-${Date.now()}`,
     });
   };
 
@@ -129,26 +160,59 @@ export const LibraryScreen = ({navigation}) => {
         bounces={false}
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}>
-        {/* Note: Latest year books */}
-        {currentYearBooks && (
-          <View
-            // eslint-disable-next-line react-native/no-inline-styles
-            style={{flex: 1, justifyContent: 'center', alignItems: 'center'}}>
-            <BookList
-              data={currentYearBooks}
-              navigation={navigation}
+        {current.length > 0 && (
+          <View testID="library-current">
+            <TitleBanner
+              title={
+                isFallback ? Title.LatestDevotional : Title.CurrentDevotional
+              }
+            />
+            <CurrentDevotional
+              book={current[0]}
+              onReadToday={onReadToday}
               darkMode={darkMode.text}
             />
+            {current.length > 1 && (
+              <BookList
+                data={current.slice(1)}
+                navigation={navigation}
+                darkMode={darkMode.text}
+                currentYear={currentYear}
+              />
+            )}
           </View>
         )}
 
-        <TitleBanner title={Title.PreviousYear} />
-        {/* Note: Previous year books */}
-        <BookList
-          data={previousYearBooks}
-          navigation={navigation}
-          darkMode={darkMode.text}
-        />
+        {upcomingByYear.map(group => (
+          <View key={group.year} testID={`library-upcoming-${group.year}`}>
+            <TitleBanner title={`${Title.ComingIn} ${group.year}`} />
+            <View style={styles.centeredRow}>
+              <BookList
+                data={group.books}
+                navigation={navigation}
+                darkMode={darkMode.text}
+                currentYear={currentYear}
+                startDayIndex={MIN_DAY_INDEX}
+                caption={`Explore it now. It becomes your daily devotional on January 1, ${group.year}.`}
+              />
+            </View>
+          </View>
+        ))}
+
+        {previous.length > 0 && (
+          <View testID="library-previous">
+            <TitleBanner title={Title.PreviousYear} />
+            {/* Keyed by year so the row starts at the newest book again
+                after New Year, instead of keeping its old scroll position. */}
+            <BookList
+              key={`previous-${currentYear}`}
+              data={previous}
+              navigation={navigation}
+              darkMode={darkMode.text}
+              currentYear={currentYear}
+            />
+          </View>
+        )}
 
         <TitleBanner title={Title.EGWhite} />
         <View style={styles.commentaryContent}>
