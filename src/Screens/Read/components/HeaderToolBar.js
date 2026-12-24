@@ -1,5 +1,4 @@
 import React from 'react';
-import moment from 'moment';
 import {Calendar} from 'react-native-calendars';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {View, Text, TouchableOpacity, TextInput} from 'react-native';
@@ -9,6 +8,7 @@ import Colors from '@styles/Colors';
 import {PopUp} from '@components/Modal/Modal';
 import {ToolBar} from '@components/ToolBar/ToolBar';
 import {CalendarUtil} from '@constants/CalendarUtil';
+import {getDayNumber, getDateFromDay} from '@utils/dayToDate';
 
 export const HeaderToolBar = ({
   goIndex,
@@ -42,9 +42,14 @@ export const HeaderToolBar = ({
   // Note: Calendar OK presshandler
 
   const calendarConfirmHandler = () => {
-    setToolbarDate(moment.utc(selectedDay).format(CalendarUtil.month));
+    try {
+      const date = getDateFromDay(getDayNumber(selectedDay));
+      setToolbarDate(date.format(CalendarUtil.month));
+      chapterIndex.current = date.format('MM-DD');
+    } catch (e) {
+      // goIndex() below tells the reader the date is invalid.
+    }
     goIndex();
-    chapterIndex.current = moment.utc(selectedDay).format('MM-DD');
     calendarPressHandler(false);
   };
   // const calendarConfirmHandler = () => {

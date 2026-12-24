@@ -1,4 +1,3 @@
-/* eslint-disable radix */
 import React from 'react';
 //import IAP from 'react-native-iap';
 import {useDispatch, useSelector} from 'react-redux';
@@ -22,6 +21,7 @@ import {couponExpired} from '@actions/action';
 import {AuthContext} from '@navigation/authProvider';
 import {CalendarUtil} from '@constants/CalendarUtil';
 import {bookDataHandler} from '@utils/bookDataHandler';
+import {getLibrarySections} from '@utils/librarySections';
 import {StackScreens, Title} from '@constants/Constants';
 import {isSubscribed, isCouponActive} from '@actions/action';
 import {BookList} from '@components/Library/BookList/BookList';
@@ -30,15 +30,9 @@ import {CouponInfoModal} from '../Coupon/component/CouponInfoModal';
 import {TitleBanner} from '@components/Library/TitleBanner/TitleBanner';
 import {LibraryBooksData, EGWhiteData} from '@constants/LibraryBooksData';
 
-const currentYearBooks = LibraryBooksData.filter(
-  item => item.date >= parseInt(CalendarUtil.currentYear).toString(),
-).sort((a, b) => parseInt(a.date) - parseInt(b.date));
-
-const previousYearBooks = LibraryBooksData.filter(
-  item => parseInt(item.date) < parseInt(CalendarUtil.currentYear),
-);
-
 export const LibraryScreen = ({navigation}) => {
+  const {featured: currentYearBooks, previous: previousYearBooks} =
+    getLibrarySections(LibraryBooksData, CalendarUtil.currentYear);
   const {user} = React.useContext(AuthContext);
   const dispatch = useDispatch();
   const {colors, isDark} = useTheme();

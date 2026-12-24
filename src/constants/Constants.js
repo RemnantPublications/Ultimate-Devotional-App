@@ -34,5 +34,3 @@ export const Title = {
 
 // Note: Configuration for Subscription
 export const EntitlementId = 'pro';
-export const apiKey = 'mmeDdrpgBlfGCFxxfFaNrxYsvHUwPhgv';
-export const validReceiptPassword = '87b209d8006c4dd38f5849f69d649cef';
