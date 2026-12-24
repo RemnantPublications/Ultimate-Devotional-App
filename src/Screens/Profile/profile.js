@@ -31,6 +31,9 @@ import {
 } from '@actions/action';
 import {deleteAccount, deletionErrorMessage} from '@utils/accountDeletion';
 import {createFirebaseDeletionSteps} from '@utils/accountDeletionFirebase';
+import {eraseDeviceData} from '@utils/deviceDataErase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {persistor} from '../../Redux/store/store';
 
 const menuItems = [
   {
@@ -104,6 +107,8 @@ export const ProfileScreen = ({navigation}) => {
   const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false); // State for delete confirmation
   const [deleting, setDeleting] = React.useState(false);
+  // Off by default: device data is erased only when the person asks for it.
+  const [eraseDevice, setEraseDevice] = React.useState(false);
 
   const confirmLogoutHandler = action => {
     setConfirmLogout(action);
@@ -111,6 +116,7 @@ export const ProfileScreen = ({navigation}) => {
 
   const confirmDeleteHandler = action => {
     setConfirmDelete(action);
+    setEraseDevice(false);
   };
 
   const logoutConfirm = () => {
@@ -124,6 +130,8 @@ export const ProfileScreen = ({navigation}) => {
       return;
     }
     setDeleting(true);
+    const uid = user?.uid;
+    const shouldErase = eraseDevice;
     const steps = createFirebaseDeletionSteps({
       setUser,
       clearAccountState: () => {
@@ -135,10 +143,26 @@ export const ProfileScreen = ({navigation}) => {
     });
     try {
       await deleteAccount({user, steps});
+      // Device data is erased only after the account itself is gone, so a
+      // failed deletion never loses anything.
+      const erased = shouldErase
+        ? await eraseDeviceData({
+            dispatch,
+            storage: AsyncStorage,
+            persistor,
+            uid,
+          })
+        : null;
       setConfirmDelete(false);
+      setEraseDevice(false);
       Alert.alert(
         'Account Deleted',
-        'Your account and the highlights saved to it have been deleted.',
+        'Your account and the highlights saved to it have been deleted.' +
+          (erased === true
+            ? ' Prayers, bookmarks and search history were erased from this device.'
+            : erased === false
+            ? ' Some prayers, bookmarks or search history may still be on this device.'
+            : ' Prayers and bookmarks are still saved on this device.'),
       );
     } catch (e) {
       const message = deletionErrorMessage(e);
@@ -242,6 +266,8 @@ export const ProfileScreen = ({navigation}) => {
           from="profile"
           onPressAction={deleteAccountConfirm}
           busy={deleting}
+          eraseDeviceData={eraseDevice}
+          onToggleEraseDeviceData={setEraseDevice}
           user={user}
           navigation={navigation}
         />
