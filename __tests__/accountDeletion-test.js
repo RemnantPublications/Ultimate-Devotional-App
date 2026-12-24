@@ -214,3 +214,44 @@ describe('messages never claim a deletion that did not happen', () => {
     }
   });
 });
+
+describe('Apple: failure after token revocation can be resumed', () => {
+  test('data failure after revocation explains the reconnect and keeps the account', async () => {
+    const {steps, calls} = makeSteps({deleteUserData: fail('unavailable')});
+    const error = await deleteAccount({user: appleUser, steps}).catch(e => e);
+    expect(calls).toEqual([
+      'reauthenticate',
+      'revokeAppleTokens',
+      'deleteUserData',
+    ]);
+    expect(error.code).toBe(DELETION_ERRORS.DATA_FAILED);
+    expect(error.appleDisconnected).toBe(true);
+    expect(deletionErrorMessage(error)).toMatch(/not deleted/);
+    expect(deletionErrorMessage(error)).toMatch(/allow it again/);
+  });
+
+  test('retry after an Apple partial failure re-authenticates, revokes again and finishes', async () => {
+    let attempt = 0;
+    const {steps, calls} = makeSteps({
+      deleteAuthUser: async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          throw new Error('transient');
+        }
+      },
+    });
+    const first = await deleteAccount({user: appleUser, steps}).catch(e => e);
+    expect(first.code).toBe(DELETION_ERRORS.ACCOUNT_FAILED);
+    expect(first.appleDisconnected).toBe(true);
+    await expect(deleteAccount({user: appleUser, steps})).resolves.toEqual({
+      provider: PROVIDERS.APPLE,
+    });
+    expect(calls.filter(c => c === 'revokeAppleTokens')).toHaveLength(2);
+  });
+
+  test('Google failures do not mention Apple', async () => {
+    const {steps} = makeSteps({deleteUserData: fail('unavailable')});
+    const error = await deleteAccount({user: googleUser, steps}).catch(e => e);
+    expect(deletionErrorMessage(error)).not.toMatch(/Apple/);
+  });
+});

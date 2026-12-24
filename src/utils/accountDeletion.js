@@ -24,7 +24,10 @@ export const DELETION_ERRORS = {
 };
 
 export class AccountDeletionError extends Error {
-  constructor(code, {cause, dataDeleted = false} = {}) {
+  constructor(
+    code,
+    {cause, dataDeleted = false, appleDisconnected = false} = {},
+  ) {
     super(code);
     this.name = 'AccountDeletionError';
     this.code = code;
@@ -32,6 +35,10 @@ export class AccountDeletionError extends Error {
     // True when Firestore data was removed but the account itself was not:
     // retrying finishes the deletion.
     this.dataDeleted = dataDeleted;
+    // True when Sign in with Apple was already disconnected before a later
+    // step failed. Retrying asks the user to allow Sign in with Apple again,
+    // which signs in to the same account, and then continues.
+    this.appleDisconnected = appleDisconnected;
   }
 }
 
@@ -132,7 +139,8 @@ export const deleteAccount = async ({user, steps, onStage = () => {}}) => {
     throw new AccountDeletionError(DELETION_ERRORS.USER_MISMATCH);
   }
 
-  if (provider === PROVIDERS.APPLE) {
+  const appleDisconnected = provider === PROVIDERS.APPLE;
+  if (appleDisconnected) {
     onStage('revoke');
     try {
       await steps.revokeAppleTokens({
@@ -150,7 +158,10 @@ export const deleteAccount = async ({user, steps, onStage = () => {}}) => {
   try {
     await steps.deleteUserData({user});
   } catch (e) {
-    throw new AccountDeletionError(DELETION_ERRORS.DATA_FAILED, {cause: e});
+    throw new AccountDeletionError(DELETION_ERRORS.DATA_FAILED, {
+      cause: e,
+      appleDisconnected,
+    });
   }
 
   onStage('deleteAccount');
@@ -160,6 +171,7 @@ export const deleteAccount = async ({user, steps, onStage = () => {}}) => {
     throw new AccountDeletionError(DELETION_ERRORS.ACCOUNT_FAILED, {
       cause: e,
       dataDeleted: true,
+      appleDisconnected,
     });
   }
 
@@ -173,8 +185,19 @@ export const deleteAccount = async ({user, steps, onStage = () => {}}) => {
   return {provider};
 };
 
+const APPLE_RETRY_NOTE =
+  ' Sign in with Apple was disconnected from this app; when you try again, ' +
+  'you will be asked to allow it again.';
+
 // User-facing text for each outcome. Never claims deletion unless it happened.
 export const deletionErrorMessage = error => {
+  const message = baseDeletionErrorMessage(error);
+  return message && error?.appleDisconnected
+    ? message + APPLE_RETRY_NOTE
+    : message;
+};
+
+const baseDeletionErrorMessage = error => {
   switch (error?.code) {
     case DELETION_ERRORS.CANCELLED:
       return null; // user backed out; nothing was deleted
