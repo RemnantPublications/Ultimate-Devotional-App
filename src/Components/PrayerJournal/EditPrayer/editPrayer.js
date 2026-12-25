@@ -14,7 +14,10 @@ import {styles} from './styles';
 import {Button} from '../Button/button';
 import Images from '../../../constants/Images';
 import {useTheme} from '../../../theme/ThemeProvider';
-import {ConfirmBox} from '../../ConfirmBox/confirmBox';
+import {
+  ConfirmBox,
+  DELETE_PRAYER_DESCRIPTION,
+} from '../../ConfirmBox/confirmBox';
 import {editItem, removeItem} from '../../../Redux/actions/action';
 
 export const EditPrayer = ({route, navigation}) => {
@@ -177,6 +180,7 @@ export const EditPrayer = ({route, navigation}) => {
         pressHandler={deletePressHandler}
         title="Delete"
         buttonTitle="delete"
+        description={DELETE_PRAYER_DESCRIPTION}
         from="addPrayer"
         onPressAction={() => removePrayer(taskId)}
       />
