@@ -7,6 +7,8 @@ import JourneyPromised from '../constants/BookJson/journey_to_the_promised_land.
 import WeWantKing from '../constants/BookJson/we-want-a-king.json';
 import IntoWorld from '../constants/BookJson/into-all-the-world.json';
 import GodSaid from '../constants/BookJson/god-said.json';
+import ThinkBiggerContent from '../constants/BookJson/think-bigger.json';
+import {withLeadingDayZero} from '../utils/devotionalDays';
 
 // E.G. White Commentary
 import Education from '../constants/BookJson/EGWhite/ed.json';
@@ -30,6 +32,8 @@ export const BooksData = {
   WeWantKing: WeWantKing,
   IntoWorld: IntoWorld,
   GodSaid: GodSaid,
+  // Delivered from January 1; see devotionalDays.js.
+  ThinkBigger: withLeadingDayZero(ThinkBiggerContent),
 
   Education: Education,
   ActsApostles: ActsApostles,
@@ -53,6 +57,7 @@ export const BookTitles = {
   WeWantKing: 'We Want A King',
   IntoWorld: 'Into All The World',
   GodSaid: 'God Said',
+  ThinkBigger: 'Think Bigger',
 
   Education: 'Education',
   ActsApostles: 'Acts of the Apostles',
@@ -73,6 +78,7 @@ export const AudioDir = {
   WeWantKing: 'wwak',
   IntoWorld: 'iatw',
   GodSaid: 'gs',
+  ThinkBigger: 'tb',
 };
 
 export const fetchAudioBooks = {
@@ -82,4 +88,5 @@ export const fetchAudioBooks = {
   WeWantKing: 'We_Want_a_King',
   IntoWorld: 'Into_All_The_World',
   GodSaid: 'God_Said',
+  ThinkBigger: 'Think_Bigger',
 };

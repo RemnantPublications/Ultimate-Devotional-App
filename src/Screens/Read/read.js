@@ -15,8 +15,19 @@ import {handleStopPlayer} from '@utils/trackPlayerHelper';
 import {AudioPlayer} from '@components/AudioPlayer/AudioPlayer';
 import {BookDetails} from '@components/Read/BookDetails/BookDetails';
 import {getDayNumber, getDateFromDay, todayDayNumber} from '@utils/dayToDate';
+import {bookDataHandler} from '@utils/bookDataHandler';
+import {useLocalDateKey} from '@utils/useLocalDateKey';
+import {getDefaultDevotionalBook} from '@utils/librarySections';
+import {LibraryBooksData} from '@constants/LibraryBooksData';
 
 const {width} = Dimensions.get('window');
+
+// The book the Read tab opens when none was chosen: this year's
+// devotional (otherwise the newest earlier one).
+export const getDefaultBookData = (year = CalendarUtil.currentYear) => {
+  const book = getDefaultDevotionalBook(LibraryBooksData, year);
+  return (book && bookDataHandler(book.title)) || null;
+};
 
 export const ReadScreen = ({route, navigation}) => {
   const isSubscribedReducer = useSelector(state => state.isSubscribedReducer);
@@ -25,7 +36,16 @@ export const ReadScreen = ({route, navigation}) => {
 
   const subscription = isCouponActive || isSubscriptionActive;
 
-  const bookData = route?.params?.bookData;
+  // Follows the local year, so on January 1 the default book becomes the
+  // new year's devotional. A book the reader opened explicitly
+  // (route bookData) is kept.
+  const todayKey = useLocalDateKey();
+  const currentYear = todayKey.slice(0, 4);
+  const defaultBookData = React.useMemo(
+    () => getDefaultBookData(currentYear),
+    [currentYear],
+  );
+  const bookData = route?.params?.bookData || defaultBookData;
   const dataBook = bookData?.data || BooksData.Bridegroom;
   const bookTitle = bookData?.book || BookTitles.Bridegroom;
   const bookCover = bookData?.cover || Images.Bridegroom;
