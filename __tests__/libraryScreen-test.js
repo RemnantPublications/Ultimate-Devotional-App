@@ -21,6 +21,7 @@ jest.mock('react-native-purchases', () => ({
 }));
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
   useNavigation: () => ({navigate: jest.fn()}),
 }));
 jest.mock('../src/navigation/authProvider', () => {
@@ -38,7 +39,10 @@ jest.mock('react-redux', () => ({
     selector({isSubscribedReducer: {...mockAccess, couponExpired: false}}),
 }));
 
+const {AppState, StatusBar} = require('react-native');
 const {LibraryScreen} = require('../src/Screens/Library/library');
+const {DEFAULT_DEVOTIONAL_THEME} = require('../src/constants/DevotionalThemes');
+const {libraryColors} = require('../src/Components/Library/libraryTheme');
 
 const localTime = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -74,13 +78,23 @@ describe('Library screen', () => {
     jest.setSystemTime(localTime(2026, 12, 24, 9));
     const renderer = render({navigate: jest.fn()});
     const current = textOf(findById(renderer, 'library-current'));
-    expect(current).toContain('Current Devotional');
+    expect(current).toContain('Library');
     expect(current).toContain('God Said');
-    expect(current).toContain("Read Today's Devotional");
+    expect(current).toContain('2026');
+    expect(current).toContain(
+      '366 times “God Said” and how it applies to your life',
+    );
+    expect(current).toContain('Read');
     expect(textOf(findById(renderer, 'library-upcoming-2027'))).toContain(
       'New for 2027',
     );
     expect(findById(renderer, 'library-previous')).toBeTruthy();
+    expect(textOf(findById(renderer, 'library-previous'))).toContain(
+      'Previous years',
+    );
+    expect(textOf(findById(renderer, 'library-egwhite'))).toContain(
+      'E.G. White commentary',
+    );
   });
 
   test('Read Today opens the default book on today, nothing pinned', () => {
@@ -182,5 +196,161 @@ describe('Library screen', () => {
     const current = textOf(findById(renderer, 'library-current'));
     expect(current).toContain('Latest Devotional');
     expect(current).toContain('Think Bigger');
+  });
+
+  const pressable = (renderer, label) =>
+    renderer.root.findAll(
+      node =>
+        node.props.accessibilityLabel === label &&
+        typeof node.props.onPress === 'function',
+    )[0];
+
+  test('Explore now opens Think Bigger on January 1 (with access)', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Explore now Think Bigger').props.onPress();
+    });
+    const [screen, params] = navigate.mock.calls[0];
+    expect(screen).toBe('Read');
+    expect(params.bookData.book).toBe('Think Bigger');
+    expect(params.dayIndex).toBe(1);
+  });
+
+  test('without access, Explore now and previous books open the paywall', () => {
+    mockAccess = {subscribed: false, couponActive: false};
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Explore now Think Bigger').props.onPress();
+    });
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Into All The World 2025').props.onPress();
+    });
+    expect(navigate.mock.calls).toEqual([['PayWallScreen'], ['PayWallScreen']]);
+  });
+
+  test('a previous book opens on today (no start day)', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Into All The World 2025').props.onPress();
+    });
+    const [screen, params] = navigate.mock.calls[0];
+    expect(screen).toBe('Read');
+    expect(params.bookData.book).toBe('Into All The World');
+    expect(params.dayIndex).toBeUndefined();
+  });
+
+  test('E.G. White books open their screen, as before (no paywall)', () => {
+    mockAccess = {subscribed: false, couponActive: false};
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    const first = findById(renderer, 'library-egwhite').findAll(
+      node =>
+        typeof node.props.accessibilityLabel === 'string' &&
+        node.props.accessibilityRole === 'imagebutton' &&
+        typeof node.props.onPress === 'function',
+    )[0];
+    ReactTestRenderer.act(() => {
+      first.props.onPress();
+    });
+    expect(navigate.mock.calls[0][0]).toBe('EGWhiteScreen');
+    expect(navigate.mock.calls[0][1].bookData).toBeTruthy();
+  });
+
+  test('View all shows every previous devotional; Show less returns', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const renderer = render({navigate: jest.fn()});
+    const previous = () => findById(renderer, 'library-previous');
+    const toggle = label =>
+      previous().findAll(
+        node =>
+          node.props.accessibilityRole === 'button' &&
+          typeof node.props.onPress === 'function' &&
+          textOf(node).includes(label),
+      )[0];
+    ReactTestRenderer.act(() => {
+      toggle('View all').props.onPress();
+    });
+    expect(textOf(previous())).toContain('Show less');
+    expect(textOf(previous())).toContain('The Noble Character');
+    ReactTestRenderer.act(() => {
+      toggle('Show less').props.onPress();
+    });
+    expect(textOf(previous())).toContain('View all');
+  });
+
+  const PURPLE = '#352168';
+  const GREEN = '#1D4D44';
+  const heroColor = renderer =>
+    findById(renderer, 'library-current').props.style.backgroundColor;
+  const lastTabTint = setOptions =>
+    setOptions.mock.calls[setOptions.mock.calls.length - 1][0]
+      .tabBarActiveTintColor;
+
+  test('December 2026: God Said featured with its purple theme', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    expect(renderer.root.findByType(StatusBar).props.barStyle).toBe(
+      'light-content',
+    );
+    expect(lastTabTint(setOptions)).toBe(PURPLE);
+    const purpleText = renderer.root
+      .findAll(node => node.props.style?.color === PURPLE)
+      .map(node => node.props.children);
+    expect(purpleText).toEqual(expect.arrayContaining(['Read', 'View all']));
+  });
+
+  test('January 2027: Think Bigger featured with its green theme', () => {
+    jest.setSystemTime(localTime(2027, 1, 1, 9));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(textOf(findById(renderer, 'library-current'))).toContain(
+      'Think Bigger',
+    );
+    expect(heroColor(renderer)).toBe(GREEN);
+    expect(lastTabTint(setOptions)).toBe(GREEN);
+  });
+
+  test('the theme switches from purple to green at local midnight', () => {
+    jest.setSystemTime(localTime(2026, 12, 31, 23, 59));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    ReactTestRenderer.act(() => {
+      jest.advanceTimersByTime(2 * 60 * 1000);
+    });
+    expect(heroColor(renderer)).toBe(GREEN);
+    expect(lastTabTint(setOptions)).toBe(GREEN);
+  });
+
+  test('the theme also switches when the app resumes on January 1', () => {
+    const handlers = [];
+    const spy = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((type, handler) => {
+        handlers.push(handler);
+        return {remove: () => {}};
+      });
+    jest.setSystemTime(localTime(2026, 12, 31, 22));
+    const renderer = render({navigate: jest.fn(), setOptions: jest.fn()});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    jest.setSystemTime(localTime(2027, 1, 1, 7));
+    ReactTestRenderer.act(() => {
+      handlers.forEach(handler => handler('active'));
+    });
+    expect(heroColor(renderer)).toBe(GREEN);
+    spy.mockRestore();
+  });
+
+  test('a devotional without a theme uses the default', () => {
+    expect(libraryColors(false).hero).toBe(DEFAULT_DEVOTIONAL_THEME.hero);
   });
 });
