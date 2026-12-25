@@ -15,7 +15,10 @@ import {styles} from './styles';
 import {Button} from '../Button/button';
 import Images from '../../../constants/Images';
 import {addItem} from '../../../Redux/actions/action';
-import {ConfirmBox} from '../../ConfirmBox/confirmBox';
+import {
+  ConfirmBox,
+  DELETE_PRAYER_DESCRIPTION,
+} from '../../ConfirmBox/confirmBox';
 import {useTheme} from '../../../theme/ThemeProvider';
 import {CalendarUtil} from '../../../constants/CalendarUtil';
 
@@ -165,6 +168,7 @@ export const AddPrayer = ({addContentPressHandler}) => {
         pressHandler={deletePressHandler}
         title="Delete"
         buttonTitle="delete"
+        description={DELETE_PRAYER_DESCRIPTION}
         from="addPrayer"
       />
     </View>

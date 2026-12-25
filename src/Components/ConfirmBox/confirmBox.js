@@ -10,12 +10,22 @@ import {
 import {styles} from './styles';
 import {useTheme} from '../../theme/ThemeProvider';
 
+export const LOGOUT_DESCRIPTION =
+  'Your highlights are saved to your account and will be there when you ' +
+  'sign in again. Your prayers and bookmarks are saved only on this ' +
+  'device, not in your account, and stay on this device after you log out.';
+
+export const DELETE_PRAYER_DESCRIPTION =
+  'This prayer is saved only on this device. Once deleted, it cannot be ' +
+  'recovered.';
+
 export const ConfirmBox = ({
   visible,
   pressHandler,
   title,
   buttonTitle,
   onPressAction,
+  description,
 }) => {
   const {colors} = useTheme();
   const darkMode = {
@@ -48,8 +58,7 @@ export const ConfirmBox = ({
 
             <View style={styles.confirmDesc}>
               <Text style={styles.confirmDescText}>
-                All saved data remains synced to your account across multiple
-                devices.
+                {description ?? LOGOUT_DESCRIPTION}
               </Text>
             </View>
 
