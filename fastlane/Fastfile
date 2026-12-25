@@ -1,0 +1,234 @@
+# Ultimate Devotional (iOS, this repository ships the live App Store app until
+# V2 takes over). Minimal lanes for the 1.2.1 hotfix. Run through fastlane/run
+# (see fastlane/SETUP.md). This repository is PUBLIC: credentials stay outside
+# it, in the file named by UD_FASTLANE_ENV.
+#
+# Lanes are separate on purpose: `build` only builds, `beta` only uploads an
+# existing verified IPA to TestFlight, and `submit` only sends an already
+# processed build to App Store review, with an exact confirmation phrase.
+
+opt_out_usage
+require_relative "ud_helpers"
+
+UD.load_env!
+
+REPOSITORY = "RemnantPublications/Ultimate-Devotional-App"
+BUNDLE_ID = "com.rsb.ultimatedevotional"
+TEAM_ID = "H3B2T87NY7"
+DISTRIBUTION_IDENTITY = "Apple Distribution: Remnant Publications, Inc (#{TEAM_ID})"
+APP_STORE_PROFILE = "iOS Team Store Provisioning Profile: com.rsb.ultimatedevotional"
+WORKSPACE = File.join(UD::ROOT, "ios/UltimateDevotional.xcworkspace")
+PBXPROJ = File.join(UD::ROOT, "ios/UltimateDevotional.xcodeproj/project.pbxproj")
+SCHEME = "UltimateDevotional"
+
+# Release builds come only from the hotfix branch or release/ios-x.y.z.
+IOS_RELEASE_BRANCHES = ["fix/ios-1.2.1-hotfix", %r{\Arelease/ios-\d+\.\d+\.\d+\z}].freeze
+
+def local_ios_version
+  pbx = File.read(PBXPROJ)
+  versions = pbx.scan(/MARKETING_VERSION = ([^;]+);/).flatten.uniq
+  builds = pbx.scan(/CURRENT_PROJECT_VERSION = ([^;]+);/).flatten.uniq
+  UI.user_error!("The app target has several MARKETING_VERSION values: #{versions.join(', ')}") unless versions.length == 1
+  UI.user_error!("The app target has several CURRENT_PROJECT_VERSION values: #{builds.join(', ')}") unless builds.length == 1
+  UI.user_error!("#{BUNDLE_ID} is not the app's bundle ID in the Xcode project") unless pbx.include?("PRODUCT_BUNDLE_IDENTIFIER = #{BUNDLE_ID};")
+  { version: versions.first, build: builds.first.to_i }
+end
+
+# CocoaPods must be installed exactly as Podfile.lock says; the lane never
+# runs `pod install` itself (that could rewrite Podfile.lock).
+def ensure_pods_current!
+  lock = File.join(UD::ROOT, "ios/Podfile.lock")
+  manifest = File.join(UD::ROOT, "ios/Pods/Manifest.lock")
+  UI.user_error!("ios/Pods is missing; run `cd ios && pod install` first") unless File.file?(manifest)
+  UI.user_error!("ios/Pods doesn't match Podfile.lock; run `cd ios && pod install` first") unless File.read(lock) == File.read(manifest)
+end
+
+def ensure_signing_ready!
+  identities = sh("security", "find-identity", "-v", "-p", "codesigning", log: false)
+  UI.user_error!("The #{DISTRIBUTION_IDENTITY} certificate is not in the keychain") unless identities.include?(DISTRIBUTION_IDENTITY)
+  dir = File.expand_path("~/Library/Developer/Xcode/UserData/Provisioning Profiles")
+  found = Dir[File.join(dir, "*.mobileprovision")].any? do |file|
+    plist = sh("security", "cms", "-D", "-i", file, log: false, error_callback: ->(_) {})
+    name = plist[%r{<key>Name</key>\s*<string>([^<]+)</string>}, 1]
+    expires = plist[%r{<key>ExpirationDate</key>\s*<date>([^<]+)</date>}, 1]
+    name == APP_STORE_PROFILE && expires && Time.parse(expires) > Time.now
+  end
+  UI.user_error!("The provisioning profile \"#{APP_STORE_PROFILE}\" is not installed or has expired") unless found
+end
+
+platform :ios do
+  def asc_key
+    UD.require_env("ASC_KEY_ID", "ASC_ISSUER_ID")
+    app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"],
+                              key_filepath: UD.require_secret_file!("ASC_KEY_PATH"))
+  end
+
+  def check_version_and_build!(info, version, build)
+    UD.ensure_ios_version_open!(info, version)
+    return if build >= info[:next_build]
+
+    UI.user_error!("Build #{build} is already used for #{version} on App Store Connect; use #{info[:next_build]} or higher")
+  end
+
+  desc "Read-only: App Store record, versions, TestFlight builds and the next build number. Optional: version:1.2.1"
+  lane :status do |options|
+    UD.ensure_repository!(REPOSITORY)
+    local = local_ios_version
+    version = UD.require_version!(options[:version] || local[:version])
+    UI.message("Xcode project: #{BUNDLE_ID} #{local[:version]} (#{local[:build]}) on #{UD.current_branch}")
+    info = UD.asc_snapshot(BUNDLE_ID, version, asc_key)
+    UD.print_asc_snapshot(info, version, local_build: (local[:build] if local[:version] == version))
+  end
+
+  desc "Build an App Store-signed IPA from a clean, pushed release branch. " \
+       "Required: version:1.2.1 build:1 (must match the Xcode project). Never uploads."
+  lane :build do |options|
+    version = UD.require_version!(options[:version])
+    build = UD.require_number!(options[:build], "build", "1")
+
+    UD.ensure_repository!(REPOSITORY)
+    UD.ensure_branch!(IOS_RELEASE_BRANCHES)
+    UD.ensure_clean_tree!
+    commit = UD.ensure_pushed!
+    local = local_ios_version
+    unless local == { version: version, build: build }
+      UI.user_error!("The Xcode project is #{local[:version]} (#{local[:build]}), not #{version} (#{build}); commit the version first")
+    end
+
+    api_key = asc_key
+    check_version_and_build!(UD.asc_snapshot(BUNDLE_ID, version, api_key), version, build)
+    ensure_pods_current!
+    ensure_signing_ready!
+
+    staging = UD.artifacts_dir("ios", ".staging-#{version}-#{build}-#{commit[0, 7]}")
+    FileUtils.rm_rf(staging)
+    ENV["NODE_OPTIONS"] = "--openssl-legacy-provider" # needed by this React Native 0.67 bundle step
+    build_app(
+      workspace: WORKSPACE,
+      scheme: SCHEME,
+      configuration: "Release",
+      export_method: "app-store",
+      export_options: {
+        signingStyle: "manual",
+        teamID: TEAM_ID,
+        signingCertificate: "Apple Distribution",
+        provisioningProfiles: { BUNDLE_ID => APP_STORE_PROFILE },
+        manageAppVersionAndBuildNumber: false,
+        uploadSymbols: true
+      },
+      xcargs: "-allowProvisioningUpdates " \
+              "-authenticationKeyPath #{ENV['ASC_KEY_PATH']} " \
+              "-authenticationKeyID #{ENV['ASC_KEY_ID']} " \
+              "-authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']}",
+      output_directory: staging,
+      output_name: "UltimateDevotional-#{version}-#{build}.ipa",
+      clean: true
+    )
+    ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
+    UD.verify_ipa!(ipa, bundle_id: BUNDLE_ID, version: version, build: build, team_id: TEAM_ID, profile_name: APP_STORE_PROFILE)
+    UD.ensure_clean_tree! # the build must not have changed tracked files
+
+    folder = UD.artifacts_dir("ios", "#{version}-#{build}-#{commit[0, 7]}")
+    path, sum = UD.store_artifact!(ipa, folder, File.basename(ipa),
+                                   { bundle_id: BUNDLE_ID, version: version, build: build, commit: commit,
+                                     branch: UD.current_branch, built_at: Time.now.utc.iso8601 })
+    dsym = lane_context[SharedValues::DSYM_OUTPUT_PATH]
+    FileUtils.cp(dsym, folder) if dsym && File.exist?(dsym)
+    FileUtils.rm_rf(staging)
+    UI.success("Signed IPA: #{path}\nSHA-256: #{sum}\nUpload it with: fastlane/run ios beta ipa:#{path} sha256:#{sum} version:#{version} build:#{build}")
+  end
+
+  desc "Upload an existing, verified IPA to TestFlight (internal testing only). " \
+       "Required: ipa:<path> sha256:<hex> version:1.2.1 build:1. Optional: dry_run:true"
+  lane :beta do |options|
+    version = UD.require_version!(options[:version])
+    build = UD.require_number!(options[:build], "build", "1")
+    UD.ensure_repository!(REPOSITORY)
+    ipa = UD.require_artifact!(options[:ipa], options[:sha256], ".ipa")
+    UD.verify_ipa!(ipa, bundle_id: BUNDLE_ID, version: version, build: build, team_id: TEAM_ID, profile_name: APP_STORE_PROFILE)
+
+    api_key = asc_key
+    info = UD.asc_snapshot(BUNDLE_ID, version, api_key)
+    UD.print_asc_snapshot(info, version, local_build: build)
+    check_version_and_build!(info, version, build)
+
+    if options[:dry_run].to_s == "true"
+      UI.success("Dry run: #{File.basename(ipa)} (#{version} build #{build}) is ready for TestFlight; nothing uploaded")
+      next
+    end
+
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: BUNDLE_ID,
+      ipa: ipa,
+      skip_waiting_for_build_processing: true,
+      skip_submission: true,       # no external beta review, no groups changed
+      distribute_external: false
+    )
+    UI.success("Uploaded #{version} (#{build}) to TestFlight. Nothing was submitted for App Store review.")
+  end
+
+  desc "Submit a processed TestFlight build for App Store review (manual release after approval). " \
+       "Required: version:1.2.1 build:1 release_notes:<file> uses_encryption:true|false idfa:true|false " \
+       "third_party_content:true|false confirm:\"submit 1.2.1 (1) for review\". Optional: dry_run:true"
+  lane :submit do |options|
+    version = UD.require_version!(options[:version])
+    build = UD.require_number!(options[:build], "build", "1")
+    UD.require_confirmation!(options[:confirm], "submit #{version} (#{build}) for review")
+    UD.ensure_repository!(REPOSITORY)
+
+    answers = %i[uses_encryption idfa third_party_content].to_h do |key|
+      value = options[key].to_s
+      UI.user_error!("Pass #{key}:true or #{key}:false (the App Review answer must be explicit)") unless %w[true false].include?(value)
+      [key, value == "true"]
+    end
+    notes_file = options[:release_notes].to_s.strip
+    UI.user_error!("Pass release_notes:<file> with the \"What's New\" text") if notes_file.empty?
+    notes = File.read(File.expand_path(notes_file)).strip
+    UI.user_error!("Release notes must be 1–4000 characters (got #{notes.length})") unless (1..4000).cover?(notes.length)
+
+    api_key = asc_key
+    info = UD.asc_snapshot(BUNDLE_ID, version, api_key)
+    UD.ensure_ios_version_open!(info, version)
+    target = info[:builds].find { |b| b.version.to_i == build }
+    UI.user_error!("Build #{build} of #{version} is not on App Store Connect") unless target
+    UI.user_error!("Build #{build} is #{target.processing_state}, not VALID yet") unless target.processing_state == "VALID"
+    UI.user_error!("Build #{build} has expired") if target.expired
+
+    if options[:dry_run].to_s == "true"
+      UI.success("Dry run: #{version} (#{build}) is ready to submit with #{notes.length} characters of release notes; nothing submitted")
+      next
+    end
+
+    # Only the release notes are sent: an empty metadata folder and no
+    # screenshots, so nothing else on the App Store page changes.
+    Dir.mktmpdir("ud-asc-metadata") do |empty_metadata|
+      deliver(
+        api_key: api_key,
+        app_identifier: BUNDLE_ID,
+        app_version: version,
+        build_number: build.to_s,
+        platform: "ios",
+        metadata_path: empty_metadata,
+        release_notes: { "en-US" => notes },
+        skip_binary_upload: true,
+        skip_screenshots: true,
+        skip_metadata: false,
+        overwrite_screenshots: false,
+        ignore_language_directory_validation: true,
+        run_precheck_before_submit: false,
+        submit_for_review: true,
+        automatic_release: false,  # release by hand after approval
+        phased_release: false,
+        reject_if_possible: false,
+        force: true,               # no HTML preview prompt
+        submission_information: {
+          export_compliance_uses_encryption: answers[:uses_encryption],
+          add_id_info_uses_idfa: answers[:idfa],
+          content_rights_contains_third_party_content: answers[:third_party_content]
+        }
+      )
+    end
+    UI.success("Submitted #{version} (#{build}) for App Store review. It will not be released automatically after approval.")
+  end
+end
