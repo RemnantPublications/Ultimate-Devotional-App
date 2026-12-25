@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, useWindowDimensions} from 'react-native';
 
 import {CoverImage} from '../CoverImage/CoverImage';
+import {DEVOTIONAL_COVER_RATIO} from '../libraryTheme';
 
 export const EXPLORE_LABEL = 'Explore now';
 
@@ -12,12 +13,12 @@ export const NewDevotionalCard = ({book, year, heading, onOpen, colors}) => {
   const coverWidth = Math.round(
     Math.min(150, Math.max(96, screenWidth * 0.27)),
   );
-  const coverHeight = Math.round(coverWidth / 0.72);
+  const coverHeight = Math.round(coverWidth / DEVOTIONAL_COVER_RATIO);
 
   return (
     <View
       testID={`library-upcoming-${year}`}
-      style={{marginHorizontal: 24, marginTop: 28}}>
+      style={{marginHorizontal: 24, marginTop: 26}}>
       <Text
         accessibilityRole="header"
         style={{color: colors.heading, fontSize: 20, fontWeight: '700'}}>

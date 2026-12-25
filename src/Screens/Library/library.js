@@ -3,7 +3,7 @@ import React from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import firestore from '@react-native-firebase/firestore';
 import Purchases from 'react-native-purchases';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect, useIsFocused} from '@react-navigation/native';
 import {View, StatusBar, ScrollView} from 'react-native';
 
 import Colors from '@styles/Colors';
@@ -14,12 +14,16 @@ import {bookDataHandler} from '@utils/bookDataHandler';
 import {getLibrarySections, groupByYear} from '@utils/librarySections';
 import {MIN_DAY_INDEX} from '@utils/dayToDate';
 import {useLocalDateKey} from '@utils/useLocalDateKey';
+import {useTopBarColor} from '@utils/topBarColor';
 import {StackScreens, Title} from '@constants/Constants';
 import {isSubscribed, isCouponActive} from '@actions/action';
 //import {validReceiptPassword} from '../../constants/Constants';
 import {CouponInfoModal} from '../Coupon/component/CouponInfoModal';
 import {LibraryBooksData, EGWhiteData} from '@constants/LibraryBooksData';
-import {libraryColors} from '@components/Library/libraryTheme';
+import {
+  COMMENTARY_COVER_RATIO,
+  libraryColors,
+} from '@components/Library/libraryTheme';
 import {LibraryHero} from '@components/Library/LibraryHero/LibraryHero';
 import {BookShelf} from '@components/Library/BookShelf/BookShelf';
 import {NewDevotionalCard} from '@components/Library/NewDevotionalCard/NewDevotionalCard';
@@ -50,6 +54,12 @@ export const LibraryScreen = ({navigation}) => {
   const firestoreUserRef = firestore().collection('users').doc(user?.email);
 
   const palette = libraryColors(isDark);
+  const isFocused = useIsFocused();
+
+  // While the Library shows, the top safe area (iOS) and status bar
+  // (Android) match the green hero, with white icons. Leaving the Library
+  // restores the usual color.
+  useTopBarColor(palette.hero);
 
   let selectedData;
   const onPressHandler = item => {
@@ -212,11 +222,19 @@ export const LibraryScreen = ({navigation}) => {
           books={EGWhiteData}
           onPressBook={item => onPressHandler(item.title)}
           showYear={false}
+          frameRatio={COMMENTARY_COVER_RATIO}
           colors={palette}
         />
       </ScrollView>
       <StatusBar
-        backgroundColor={isDark ? colors.background : Colors.themeBlue}
+        backgroundColor={
+          isFocused
+            ? palette.hero
+            : isDark
+            ? colors.background
+            : Colors.themeBlue
+        }
+        barStyle="light-content"
       />
 
       <CouponInfoModal

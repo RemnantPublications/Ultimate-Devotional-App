@@ -15,9 +15,16 @@ import Purchases from 'react-native-purchases';
 import Colors from './src/Styles/Colors';
 import {AppNavigation} from './src/Navigation';
 import {ThemeProvider} from './src/theme/ThemeProvider';
+import {
+  DEFAULT_TOP_BAR_COLOR,
+  TopBarColorContext,
+} from './src/utils/topBarColor';
 import store, {persistor} from './src/Redux/store/store';
 
 const App = () => {
+  // Screens can recolor the top safe area while they show (the Library).
+  const [topBarColor, setTopBarColor] = React.useState(DEFAULT_TOP_BAR_COLOR);
+
   useEffect(() => {
     Purchases.setLogLevel(Purchases.LOG_LEVEL.DEBUG); // Enable debug logging
 
@@ -48,13 +55,15 @@ const App = () => {
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         <ThemeProvider>
-          <SafeAreaView style={{backgroundColor: Colors.themeBlue, flex: 0}} />
-          <StatusBar
-            backgroundColor={Colors.themeBlue}
-            barStyle="light-content"
-          />
+          <TopBarColorContext.Provider value={setTopBarColor}>
+            <SafeAreaView style={{backgroundColor: topBarColor, flex: 0}} />
+            <StatusBar
+              backgroundColor={Colors.themeBlue}
+              barStyle="light-content"
+            />
 
-          <AppNavigation />
+            <AppNavigation />
+          </TopBarColorContext.Provider>
         </ThemeProvider>
       </PersistGate>
     </Provider>

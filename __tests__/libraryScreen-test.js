@@ -21,6 +21,7 @@ jest.mock('react-native-purchases', () => ({
 }));
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
   useNavigation: () => ({navigate: jest.fn()}),
 }));
 jest.mock('../src/navigation/authProvider', () => {

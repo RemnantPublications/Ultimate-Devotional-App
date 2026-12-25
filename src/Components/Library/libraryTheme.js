@@ -22,7 +22,13 @@ export const libraryColors = isDark => ({
 // Shelf covers: three across on phones, more (up to 150 wide) on tablets.
 export const SHELF_GAP = 16;
 export const PAGE_PADDING = 24;
-export const COVER_FRAME_RATIO = 0.66; // width / height of each cover frame
+
+// Width / height of the cover frames, matched to the artwork so covers
+// fill their frames: the devotional covers are about 0.74 and the
+// E.G. White covers about 0.647. A cover of another shape still fits
+// whole inside its frame.
+export const DEVOTIONAL_COVER_RATIO = 0.74;
+export const COMMENTARY_COVER_RATIO = 0.647;
 
 export const shelfCoverWidth = screenWidth =>
   Math.round(
@@ -34,3 +40,19 @@ export const shelfCoverWidth = screenWidth =>
 
 export const heroCoverWidth = screenWidth =>
   Math.round(Math.min(240, Math.max(130, screenWidth * 0.42)));
+
+// The View all grid: as many columns as fit at about the shelf's cover
+// size, with the shelf's gap, sized so the rows fill the width evenly.
+export const gridLayout = screenWidth => {
+  const available = screenWidth - PAGE_PADDING * 2;
+  const columns = Math.max(
+    3,
+    Math.round(
+      (available + SHELF_GAP) / (shelfCoverWidth(screenWidth) + SHELF_GAP),
+    ),
+  );
+  const itemWidth = Math.floor(
+    (available - SHELF_GAP * (columns - 1)) / columns,
+  );
+  return {columns, itemWidth};
+};

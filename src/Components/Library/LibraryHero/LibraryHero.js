@@ -2,7 +2,7 @@ import React from 'react';
 import {View, Text, Pressable, useWindowDimensions} from 'react-native';
 
 import {CoverImage} from '../CoverImage/CoverImage';
-import {heroCoverWidth} from '../libraryTheme';
+import {DEVOTIONAL_COVER_RATIO, heroCoverWidth} from '../libraryTheme';
 
 export const READ_LABEL = 'Read';
 
@@ -18,7 +18,7 @@ export const LibraryHero = ({
 }) => {
   const {width: screenWidth} = useWindowDimensions();
   const coverWidth = heroCoverWidth(screenWidth);
-  const coverHeight = Math.round(coverWidth / 0.72);
+  const coverHeight = Math.round(coverWidth / DEVOTIONAL_COVER_RATIO);
   const titleSize = screenWidth >= 600 ? 44 : 34;
 
   return (
