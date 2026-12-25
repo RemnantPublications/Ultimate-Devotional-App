@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Runs fastlane with this folder's Gemfile and Ruby version, from the
+# repository root:   fastlane/run android status
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export RBENV_VERSION="${RBENV_VERSION:-$(cat "$here/.ruby-version")}"
+export BUNDLE_GEMFILE="${UD_FASTLANE_BUNDLE_GEMFILE:-$here/Gemfile}"
+export BUNDLE_FROZEN="${BUNDLE_FROZEN:-true}"
+export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+export FASTLANE_SKIP_UPDATE_CHECK=1 FASTLANE_HIDE_CHANGELOG=1 FASTLANE_OPT_OUT_USAGE=1
+cd "$here/.."
+exec bundle exec fastlane "$@"

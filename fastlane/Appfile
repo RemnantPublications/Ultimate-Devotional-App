@@ -1,0 +1,3 @@
+# The live App Store record this repository releases to.
+app_identifier("com.rsb.ultimatedevotional") # App Store: "The Ultimate Devotional"
+team_id("H3B2T87NY7")                         # Apple Developer team (Remnant Publications, Inc)
