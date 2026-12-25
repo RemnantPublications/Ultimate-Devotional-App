@@ -21,8 +21,8 @@ export const DELETE_ACCOUNT_DESCRIPTION =
 
 export const DEVICE_DATA_KEEP_NOTICE =
   'Your prayers and bookmarks are saved only on this device, not in your ' +
-  'account. Unless you erase them, they stay on this device and anyone who ' +
-  'signs in on it will be able to see them.';
+  'account. If you choose not to erase them, they stay on this device and ' +
+  'anyone who signs in on it will be able to see them.';
 
 export const DEVICE_DATA_ERASE_LABEL =
   'Also erase the prayers, bookmarks and search history saved on this ' +
@@ -44,7 +44,7 @@ export const DeleteAccountConfirmBox = ({
   buttonTitle,
   onPressAction,
   busy = false,
-  eraseDeviceData = false,
+  eraseDeviceData = true,
   onToggleEraseDeviceData,
 }) => {
   const {colors} = useTheme();

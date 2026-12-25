@@ -23,12 +23,7 @@ import {ToggleMessage} from '@components/Toggle/ToggleMessage';
 import {ConfirmBox} from '@components/ConfirmBox/confirmBox';
 import {Platform} from 'react-native';
 import {useDispatch} from 'react-redux';
-import {
-  setHighlight,
-  isSubscribed,
-  isCouponActive,
-  couponExpired,
-} from '@actions/action';
+import {resetAccountState} from '@utils/accountState';
 import {deleteAccount, deletionErrorMessage} from '@utils/accountDeletion';
 import {createFirebaseDeletionSteps} from '@utils/accountDeletionFirebase';
 import {eraseDeviceData} from '@utils/deviceDataErase';
@@ -107,8 +102,9 @@ export const ProfileScreen = ({navigation}) => {
   const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false); // State for delete confirmation
   const [deleting, setDeleting] = React.useState(false);
-  // Off by default: device data is erased only when the person asks for it.
-  const [eraseDevice, setEraseDevice] = React.useState(false);
+  // On by default, so a deleted account's prayers and bookmarks are not left
+  // for the next person who signs in on this device. They can opt out.
+  const [eraseDevice, setEraseDevice] = React.useState(true);
 
   const confirmLogoutHandler = action => {
     setConfirmLogout(action);
@@ -116,12 +112,15 @@ export const ProfileScreen = ({navigation}) => {
 
   const confirmDeleteHandler = action => {
     setConfirmDelete(action);
-    setEraseDevice(false);
+    setEraseDevice(true);
   };
 
-  const logoutConfirm = () => {
+  const logoutConfirm = async () => {
     setConfirmLogout(false);
-    logout();
+    // Only after a successful sign-out, so a failed one changes nothing.
+    if (await logout()) {
+      resetAccountState(dispatch);
+    }
   };
 
   // Success is only shown after the account has actually been deleted.
@@ -134,12 +133,7 @@ export const ProfileScreen = ({navigation}) => {
     const shouldErase = eraseDevice;
     const steps = createFirebaseDeletionSteps({
       setUser,
-      clearAccountState: () => {
-        dispatch(setHighlight([]));
-        dispatch(isSubscribed(false));
-        dispatch(isCouponActive(false));
-        dispatch(couponExpired(false));
-      },
+      clearAccountState: () => resetAccountState(dispatch),
     });
     try {
       await deleteAccount({user, steps});
@@ -154,7 +148,7 @@ export const ProfileScreen = ({navigation}) => {
           })
         : null;
       setConfirmDelete(false);
-      setEraseDevice(false);
+      setEraseDevice(true);
       Alert.alert(
         'Account Deleted',
         'Your account and the highlights saved to it have been deleted.' +

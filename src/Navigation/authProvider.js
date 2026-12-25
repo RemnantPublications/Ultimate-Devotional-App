@@ -92,7 +92,7 @@ export const AuthProvider = ({children}) => {
           } catch (e) {
             setError(e.message);
             Alert.alert('Could not log out', 'Please try again.');
-            return;
+            return false;
           }
 
           if (isGoogleUser) {
@@ -103,6 +103,7 @@ export const AuthProvider = ({children}) => {
               console.warn('Google sign-out cleanup failed:', e.code);
             }
           }
+          return true;
         },
 
         user,

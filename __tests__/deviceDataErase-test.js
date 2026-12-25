@@ -105,7 +105,7 @@ describe('Delete Account dialog', () => {
     expect(DEVICE_DATA_ERASE_LABEL).toMatch(/cannot be undone/);
   });
 
-  it('shows an unchecked erase option by default and reports toggles', () => {
+  it('shows a checked erase option by default and reports toggles', () => {
     const onToggle = jest.fn();
     let tree;
     act(() => {
@@ -121,11 +121,11 @@ describe('Delete Account dialog', () => {
       );
     });
     const box = tree.root.findByProps({testID: 'erase-device-data'});
-    expect(box.props.accessibilityState.checked).toBe(false);
+    expect(box.props.accessibilityState.checked).toBe(true);
     expect(textOf(tree)).toContain(DEVICE_DATA_KEEP_NOTICE);
     expect(textOf(tree)).toContain(DEVICE_DATA_ERASE_LABEL);
     act(() => box.props.onPress());
-    expect(onToggle).toHaveBeenCalledWith(true);
+    expect(onToggle).toHaveBeenCalledWith(false);
   });
 
   it('cannot be toggled while the deletion is running', () => {
