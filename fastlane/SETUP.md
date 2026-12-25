@@ -49,15 +49,28 @@ Ruby 3.4.11 and this folder's Gemfile.
 
 ## One-time setup
 
-These steps need the owner's approval.
+Done on the release Mac on 2026-12-24 (steps 1–3); repeat them on any other Mac.
 
-1. **Install the gems.** This creates `fastlane/Gemfile.lock` and about 120 MB in `fastlane/vendor/`, which is git-ignored.
+1. **Install the gems.** This creates `fastlane/Gemfile.lock` and about 92 MB in `fastlane/vendor/`, which is git-ignored.
    ```sh
    cd fastlane && RBENV_VERSION=3.4.11 BUNDLE_GEMFILE=$PWD/Gemfile bundle install && cd ..
    ```
-   Commit the new `fastlane/Gemfile.lock`. Until then:
-   `UD_FASTLANE_BUNDLE_GEMFILE=~/Remnant_Study_Bible/Gemfile fastlane/run ios status`.
+   `fastlane/Gemfile.lock` is committed (fastlane 2.241.2); the lanes use only this folder's gems.
 2. **Create the credential file** from `fastlane/.env.example`, reusing the Bible's App Store Connect API key by path, then `chmod 600` it.
 3. **For `build`:**
    - Use a clean checkout of the release branch with `cd ios && pod install` done.
    - `NODE_OPTIONS=--openssl-legacy-provider` is set by the lane.
+
+## Safeguard tests (offline)
+
+```sh
+RBENV_VERSION=3.4.11 BUNDLE_GEMFILE=$PWD/fastlane/Gemfile bundle exec ruby fastlane/test/safeguards_test.rb
+```
+
+These tests run the real lanes but cannot reach a store:
+- Network sockets are blocked.
+- Every action that builds, uploads or submits is replaced by a recorder.
+- The store snapshots are fixtures.
+- No real credential is loaded.
+
+They check each refusal, and the exact options sent when a lane proceeds: TestFlight only for `beta`; for `submit`, release notes only and manual release.
