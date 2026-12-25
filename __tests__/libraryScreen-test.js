@@ -74,13 +74,23 @@ describe('Library screen', () => {
     jest.setSystemTime(localTime(2026, 12, 24, 9));
     const renderer = render({navigate: jest.fn()});
     const current = textOf(findById(renderer, 'library-current'));
-    expect(current).toContain('Current Devotional');
+    expect(current).toContain('Library');
     expect(current).toContain('God Said');
-    expect(current).toContain("Read Today's Devotional");
+    expect(current).toContain('2026');
+    expect(current).toContain(
+      '366 times “God Said” and how it applies to your life',
+    );
+    expect(current).toContain('Read');
     expect(textOf(findById(renderer, 'library-upcoming-2027'))).toContain(
       'New for 2027',
     );
     expect(findById(renderer, 'library-previous')).toBeTruthy();
+    expect(textOf(findById(renderer, 'library-previous'))).toContain(
+      'Previous years',
+    );
+    expect(textOf(findById(renderer, 'library-egwhite'))).toContain(
+      'E.G. White commentary',
+    );
   });
 
   test('Read Today opens the default book on today, nothing pinned', () => {
@@ -182,5 +192,92 @@ describe('Library screen', () => {
     const current = textOf(findById(renderer, 'library-current'));
     expect(current).toContain('Latest Devotional');
     expect(current).toContain('Think Bigger');
+  });
+
+  const pressable = (renderer, label) =>
+    renderer.root.findAll(
+      node =>
+        node.props.accessibilityLabel === label &&
+        typeof node.props.onPress === 'function',
+    )[0];
+
+  test('Explore now opens Think Bigger on January 1 (with access)', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Explore now Think Bigger').props.onPress();
+    });
+    const [screen, params] = navigate.mock.calls[0];
+    expect(screen).toBe('Read');
+    expect(params.bookData.book).toBe('Think Bigger');
+    expect(params.dayIndex).toBe(1);
+  });
+
+  test('without access, Explore now and previous books open the paywall', () => {
+    mockAccess = {subscribed: false, couponActive: false};
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Explore now Think Bigger').props.onPress();
+    });
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Into All The World 2025').props.onPress();
+    });
+    expect(navigate.mock.calls).toEqual([['PayWallScreen'], ['PayWallScreen']]);
+  });
+
+  test('a previous book opens on today (no start day)', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    ReactTestRenderer.act(() => {
+      pressable(renderer, 'Into All The World 2025').props.onPress();
+    });
+    const [screen, params] = navigate.mock.calls[0];
+    expect(screen).toBe('Read');
+    expect(params.bookData.book).toBe('Into All The World');
+    expect(params.dayIndex).toBeUndefined();
+  });
+
+  test('E.G. White books open their screen, as before (no paywall)', () => {
+    mockAccess = {subscribed: false, couponActive: false};
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const navigate = jest.fn();
+    const renderer = render({navigate});
+    const first = findById(renderer, 'library-egwhite').findAll(
+      node =>
+        typeof node.props.accessibilityLabel === 'string' &&
+        node.props.accessibilityRole === 'imagebutton' &&
+        typeof node.props.onPress === 'function',
+    )[0];
+    ReactTestRenderer.act(() => {
+      first.props.onPress();
+    });
+    expect(navigate.mock.calls[0][0]).toBe('EGWhiteScreen');
+    expect(navigate.mock.calls[0][1].bookData).toBeTruthy();
+  });
+
+  test('View all shows every previous devotional; Show less returns', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const renderer = render({navigate: jest.fn()});
+    const previous = () => findById(renderer, 'library-previous');
+    const toggle = label =>
+      previous().findAll(
+        node =>
+          node.props.accessibilityRole === 'button' &&
+          typeof node.props.onPress === 'function' &&
+          textOf(node).includes(label),
+      )[0];
+    ReactTestRenderer.act(() => {
+      toggle('View all').props.onPress();
+    });
+    expect(textOf(previous())).toContain('Show less');
+    expect(textOf(previous())).toContain('The Noble Character');
+    ReactTestRenderer.act(() => {
+      toggle('Show less').props.onPress();
+    });
+    expect(textOf(previous())).toContain('View all');
   });
 });

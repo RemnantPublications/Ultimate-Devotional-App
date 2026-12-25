@@ -1,16 +1,19 @@
 import Images from './Images';
 import {BookTitles} from './Books';
 
+// Subtitles are the wording printed on each cover.
 export const LibraryBooksData = [
   {
     title: 'Think Bigger',
     image: Images.ThinkBigger,
     date: '2027',
+    subtitle: 'Growing beyond your limits',
   },
   {
     title: 'God Said',
     image: Images.GodSaid,
     date: '2026',
+    subtitle: '366 times “God Said” and how it applies to your life',
   },
   {
     title: 'Into All The World',

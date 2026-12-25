@@ -4,17 +4,8 @@ import {useDispatch, useSelector} from 'react-redux';
 import firestore from '@react-native-firebase/firestore';
 import Purchases from 'react-native-purchases';
 import {useFocusEffect} from '@react-navigation/native';
-import {
-  View,
-  Image,
-  // Platform,
-  Pressable,
-  StatusBar,
-  ScrollView,
-} from 'react-native';
+import {View, StatusBar, ScrollView} from 'react-native';
 
-import {styles} from './styles';
-import Global from '@styles/Global';
 import Colors from '@styles/Colors';
 import {useTheme} from '@theme/ThemeProvider';
 import {couponExpired} from '@actions/action';
@@ -23,14 +14,15 @@ import {bookDataHandler} from '@utils/bookDataHandler';
 import {getLibrarySections, groupByYear} from '@utils/librarySections';
 import {MIN_DAY_INDEX} from '@utils/dayToDate';
 import {useLocalDateKey} from '@utils/useLocalDateKey';
-import {CurrentDevotional} from '@components/Library/CurrentDevotional/CurrentDevotional';
 import {StackScreens, Title} from '@constants/Constants';
 import {isSubscribed, isCouponActive} from '@actions/action';
-import {BookList} from '@components/Library/BookList/BookList';
 //import {validReceiptPassword} from '../../constants/Constants';
 import {CouponInfoModal} from '../Coupon/component/CouponInfoModal';
-import {TitleBanner} from '@components/Library/TitleBanner/TitleBanner';
 import {LibraryBooksData, EGWhiteData} from '@constants/LibraryBooksData';
+import {libraryColors} from '@components/Library/libraryTheme';
+import {LibraryHero} from '@components/Library/LibraryHero/LibraryHero';
+import {BookShelf} from '@components/Library/BookShelf/BookShelf';
+import {NewDevotionalCard} from '@components/Library/NewDevotionalCard/NewDevotionalCard';
 
 export const LibraryScreen = ({navigation}) => {
   // Recomputed when the local day changes, so the sections stay right
@@ -57,14 +49,7 @@ export const LibraryScreen = ({navigation}) => {
   );
   const firestoreUserRef = firestore().collection('users').doc(user?.email);
 
-  const darkMode = {
-    background: {
-      backgroundColor: colors.background,
-    },
-    text: {
-      color: colors.text,
-    },
-  };
+  const palette = libraryColors(isDark);
 
   let selectedData;
   const onPressHandler = item => {
@@ -89,6 +74,21 @@ export const LibraryScreen = ({navigation}) => {
       bookData: undefined,
       dayIndex: undefined,
       searchRequestId: `today-${Date.now()}`,
+    });
+  };
+
+  // Opens a devotional in the Read tab: on today's date, or on
+  // startDayIndex (January 1 for an upcoming book). Without a
+  // subscription or coupon the paywall opens, as before.
+  const openBook = (item, startDayIndex) => {
+    if (!hasAccess) {
+      navigation.navigate(StackScreens.PaywallScreen);
+      return;
+    }
+    navigation.navigate('Read', {
+      bookData: bookDataHandler(item.title),
+      dayIndex: startDayIndex,
+      searchRequestId: undefined,
     });
   };
 
@@ -153,79 +153,67 @@ export const LibraryScreen = ({navigation}) => {
   };
 
   return (
-    <View style={[Global.container, darkMode.background]}>
+    <View style={{flex: 1, backgroundColor: palette.page}}>
       <ScrollView
         scrollEventThrottle={16}
         alwaysBounceVertical={false}
         bounces={false}
         decelerationRate="fast"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{paddingBottom: 32}}>
         {current.length > 0 && (
-          <View testID="library-current">
-            <TitleBanner
-              title={
-                isFallback ? Title.LatestDevotional : Title.CurrentDevotional
-              }
-            />
-            <CurrentDevotional
-              book={current[0]}
-              onReadToday={onReadToday}
-              darkMode={darkMode.text}
-            />
-            {current.length > 1 && (
-              <BookList
-                data={current.slice(1)}
-                navigation={navigation}
-                darkMode={darkMode.text}
-                currentYear={currentYear}
-              />
-            )}
-          </View>
+          <LibraryHero
+            book={current[0]}
+            heading={Title.Library}
+            eyebrow={isFallback ? Title.LatestDevotional : undefined}
+            onRead={onReadToday}
+            colors={palette}
+          />
         )}
 
-        {upcomingByYear.map(group => (
-          <View key={group.year} testID={`library-upcoming-${group.year}`}>
-            <TitleBanner title={`${Title.NewFor} ${group.year}`} />
-            <View style={styles.centeredRow}>
-              <BookList
-                data={group.books}
-                navigation={navigation}
-                darkMode={darkMode.text}
-                currentYear={currentYear}
-                startDayIndex={MIN_DAY_INDEX}
-                fitCover
-                caption={`Explore it now. It becomes your daily devotional on January 1, ${group.year}.`}
-              />
-            </View>
-          </View>
-        ))}
+        {current.length > 1 && (
+          <BookShelf
+            title={`${Title.AlsoFor} ${currentYear}`}
+            books={current.slice(1)}
+            onPressBook={item => openBook(item)}
+            colors={palette}
+          />
+        )}
+
+        {upcomingByYear.map(group =>
+          group.books.map(book => (
+            <NewDevotionalCard
+              key={book.title}
+              book={book}
+              year={group.year}
+              heading={`${Title.NewFor} ${group.year}`}
+              onOpen={() => openBook(book, MIN_DAY_INDEX)}
+              colors={palette}
+            />
+          )),
+        )}
 
         {previous.length > 0 && (
-          <View testID="library-previous">
-            <TitleBanner title={Title.PreviousYear} />
-            {/* Keyed by year so the row starts at the newest book again
-                after New Year, instead of keeping its old scroll position. */}
-            <BookList
-              key={`previous-${currentYear}`}
-              data={previous}
-              navigation={navigation}
-              darkMode={darkMode.text}
-              currentYear={currentYear}
-            />
-          </View>
+          // Keyed by year so the row starts at the newest book again after
+          // New Year, instead of keeping its old scroll position.
+          <BookShelf
+            key={`previous-${currentYear}`}
+            testID="library-previous"
+            title={Title.PreviousYears}
+            books={previous}
+            onPressBook={item => openBook(item)}
+            colors={palette}
+          />
         )}
 
-        <TitleBanner title={Title.EGWhite} />
-        <View style={styles.commentaryContent}>
-          {EGWhiteData.map((item, id) => (
-            <Pressable
-              key={id}
-              style={styles.bookSection}
-              onPress={() => onPressHandler(item.title)}>
-              <Image source={{uri: item.image}} style={styles.bookImg} />
-            </Pressable>
-          ))}
-        </View>
+        <BookShelf
+          testID="library-egwhite"
+          title={Title.EGWhiteCommentary}
+          books={EGWhiteData}
+          onPressBook={item => onPressHandler(item.title)}
+          showYear={false}
+          colors={palette}
+        />
       </ScrollView>
       <StatusBar
         backgroundColor={isDark ? colors.background : Colors.themeBlue}
