@@ -24,24 +24,22 @@ export const TabNavigator = () => {
       swipeEnabled={false}
       screenOptions={({route}) => ({
         headerShown: false,
+        // The usual tab colors. A screen can set its own selected color
+        // (the Library uses its devotional's theme).
+        tabBarActiveTintColor: isDark ? colors.text : Colors.themeBlue,
+        tabBarInactiveTintColor: isDark ? Colors.gray600 : Colors.gray800,
         tabBarStyle: [
           styles.tabBarOption,
           {backgroundColor: isDark ? colors.background : Colors.white},
         ],
-        tabBarIcon: ({focused}) => {
+        tabBarIcon: ({color}) => {
           return (
             <View pointerEvents={'none'}>
               <Image
                 source={activeTabbarIcon(route)}
                 style={[
                   {
-                    tintColor: focused
-                      ? isDark
-                        ? colors.text
-                        : Colors.themeBlue
-                      : isDark
-                      ? Colors.gray600
-                      : Colors.gray800,
+                    tintColor: color,
                   },
                   styles.tabBarImg,
                 ]}
@@ -49,7 +47,7 @@ export const TabNavigator = () => {
             </View>
           );
         },
-        tabBarLabel: ({focused}) => {
+        tabBarLabel: ({focused, color}) => {
           return (
             <View pointerEvents={'none'}>
               <Text
@@ -57,7 +55,7 @@ export const TabNavigator = () => {
                   styles.tabBarLabel,
                   {
                     marginVertical: focused ? 5 : null,
-                    color: isDark ? colors.text : Colors.themeBlue,
+                    color,
                   },
                 ]}>
                 {focused && activeTabbarLabel(route)}

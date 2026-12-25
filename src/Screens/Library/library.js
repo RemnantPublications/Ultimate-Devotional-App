@@ -53,7 +53,15 @@ export const LibraryScreen = ({navigation}) => {
   );
   const firestoreUserRef = firestore().collection('users').doc(user?.email);
 
-  const palette = libraryColors(isDark);
+  // The featured devotional's theme colors the Library (hero, top safe
+  // area, accents and the Library tab). It follows the sections, so it
+  // changes on January 1 with the featured book.
+  const palette = libraryColors(isDark, current[0]?.theme);
+
+  // Only the Library tab's selected color; other tabs keep theirs.
+  React.useEffect(() => {
+    navigation.setOptions?.({tabBarActiveTintColor: palette.accent});
+  }, [navigation, palette.accent]);
   const isFocused = useIsFocused();
 
   // While the Library shows, the top safe area (iOS) and status bar

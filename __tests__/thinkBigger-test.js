@@ -8,6 +8,7 @@
 import rawThinkBigger from '../src/constants/BookJson/think-bigger.json';
 import {BooksData, BookTitles, AudioDir} from '../src/constants/Books';
 import Images from '../src/constants/Images';
+import {DevotionalThemes} from '../src/constants/DevotionalThemes';
 import {LibraryBooksData} from '../src/constants/LibraryBooksData';
 import {bookDataHandler} from '../src/utils/bookDataHandler';
 import {getBookCoverSource} from '../src/utils/bookCoverSource';
@@ -79,6 +80,7 @@ describe('Think Bigger in the app', () => {
       image: Images.ThinkBigger,
       date: '2027',
       subtitle: 'Growing beyond your limits',
+      theme: DevotionalThemes.Green,
     });
     // Bundled with the app under a stable key: no Firebase URL or token.
     expect(Images.ThinkBigger).toBe('bundled-cover:ThinkBigger');

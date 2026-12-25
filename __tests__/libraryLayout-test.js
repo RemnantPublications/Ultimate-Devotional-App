@@ -16,6 +16,7 @@ const {
   TopBarColorContext,
   useTopBarColor,
 } = require('../src/utils/topBarColor');
+const {DevotionalThemes} = require('../src/constants/DevotionalThemes');
 const {
   gridLayout,
   shelfCoverWidth,
@@ -30,9 +31,9 @@ const Screen = ({color}) => {
 };
 
 describe('top safe area color', () => {
-  test('green while the Library shows, the usual blue after it', () => {
+  test("the featured devotional's color while the Library shows, blue after", () => {
     const setColor = jest.fn();
-    const hero = libraryColors(false).hero;
+    const hero = libraryColors(false, DevotionalThemes.Purple).hero;
     let renderer;
     ReactTestRenderer.act(() => {
       renderer = ReactTestRenderer.create(
@@ -41,7 +42,7 @@ describe('top safe area color', () => {
         </TopBarColorContext.Provider>,
       );
     });
-    expect(setColor).toHaveBeenLastCalledWith('#1D4D44');
+    expect(setColor).toHaveBeenLastCalledWith('#352168');
 
     ReactTestRenderer.act(() => {
       renderer.unmount();
@@ -55,7 +56,7 @@ describe('top safe area color', () => {
     ReactTestRenderer.act(() => {
       ReactTestRenderer.create(
         <TopBarColorContext.Provider value={setColor}>
-          <Screen color={libraryColors(true).hero} />
+          <Screen color={libraryColors(true, DevotionalThemes.Green).hero} />
         </TopBarColorContext.Provider>,
       );
     });

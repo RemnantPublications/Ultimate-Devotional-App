@@ -39,7 +39,10 @@ jest.mock('react-redux', () => ({
     selector({isSubscribedReducer: {...mockAccess, couponExpired: false}}),
 }));
 
+const {AppState, StatusBar} = require('react-native');
 const {LibraryScreen} = require('../src/Screens/Library/library');
+const {DEFAULT_DEVOTIONAL_THEME} = require('../src/constants/DevotionalThemes');
+const {libraryColors} = require('../src/Components/Library/libraryTheme');
 
 const localTime = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
 
@@ -280,5 +283,74 @@ describe('Library screen', () => {
       toggle('Show less').props.onPress();
     });
     expect(textOf(previous())).toContain('View all');
+  });
+
+  const PURPLE = '#352168';
+  const GREEN = '#1D4D44';
+  const heroColor = renderer =>
+    findById(renderer, 'library-current').props.style.backgroundColor;
+  const lastTabTint = setOptions =>
+    setOptions.mock.calls[setOptions.mock.calls.length - 1][0]
+      .tabBarActiveTintColor;
+
+  test('December 2026: God Said featured with its purple theme', () => {
+    jest.setSystemTime(localTime(2026, 12, 24, 9));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    expect(renderer.root.findByType(StatusBar).props.barStyle).toBe(
+      'light-content',
+    );
+    expect(lastTabTint(setOptions)).toBe(PURPLE);
+    const purpleText = renderer.root
+      .findAll(node => node.props.style?.color === PURPLE)
+      .map(node => node.props.children);
+    expect(purpleText).toEqual(expect.arrayContaining(['Read', 'View all']));
+  });
+
+  test('January 2027: Think Bigger featured with its green theme', () => {
+    jest.setSystemTime(localTime(2027, 1, 1, 9));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(textOf(findById(renderer, 'library-current'))).toContain(
+      'Think Bigger',
+    );
+    expect(heroColor(renderer)).toBe(GREEN);
+    expect(lastTabTint(setOptions)).toBe(GREEN);
+  });
+
+  test('the theme switches from purple to green at local midnight', () => {
+    jest.setSystemTime(localTime(2026, 12, 31, 23, 59));
+    const setOptions = jest.fn();
+    const renderer = render({navigate: jest.fn(), setOptions});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    ReactTestRenderer.act(() => {
+      jest.advanceTimersByTime(2 * 60 * 1000);
+    });
+    expect(heroColor(renderer)).toBe(GREEN);
+    expect(lastTabTint(setOptions)).toBe(GREEN);
+  });
+
+  test('the theme also switches when the app resumes on January 1', () => {
+    const handlers = [];
+    const spy = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((type, handler) => {
+        handlers.push(handler);
+        return {remove: () => {}};
+      });
+    jest.setSystemTime(localTime(2026, 12, 31, 22));
+    const renderer = render({navigate: jest.fn(), setOptions: jest.fn()});
+    expect(heroColor(renderer)).toBe(PURPLE);
+    jest.setSystemTime(localTime(2027, 1, 1, 7));
+    ReactTestRenderer.act(() => {
+      handlers.forEach(handler => handler('active'));
+    });
+    expect(heroColor(renderer)).toBe(GREEN);
+    spy.mockRestore();
+  });
+
+  test('a devotional without a theme uses the default', () => {
+    expect(libraryColors(false).hero).toBe(DEFAULT_DEVOTIONAL_THEME.hero);
   });
 });

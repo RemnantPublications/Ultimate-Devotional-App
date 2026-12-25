@@ -1,21 +1,26 @@
 // Colors and sizes for the Library screen, taken from the Library design
-// reference. Light and dark variants; the hero stays dark green in both.
+// reference. Light and dark variants.
 
-export const libraryColors = isDark => ({
-  hero: isDark ? '#173F38' : '#1D4D44',
+import {DEFAULT_DEVOTIONAL_THEME} from '../../constants/DevotionalThemes';
+
+// The featured devotional's theme (from its LibraryBooksData entry)
+// sets the hero and accent colors; the page and text follow light or
+// dark mode.
+export const libraryColors = (isDark, theme = DEFAULT_DEVOTIONAL_THEME) => ({
+  hero: isDark ? theme.heroDark : theme.hero,
   heroText: '#FFFFFF',
   heroMuted: 'rgba(255, 255, 255, 0.72)',
   heroButton: '#FFFFFF',
-  heroButtonText: '#1D4D44',
+  heroButtonText: theme.hero,
   page: isDark ? '#121716' : '#FFFFFF',
   heading: isDark ? '#E8EEEC' : '#12211F',
   text: isDark ? '#E8EEEC' : '#12211F',
   muted: isDark ? '#9FB0AC' : '#5A6865',
-  accent: isDark ? '#7FC1B3' : '#1D4D44',
-  card: isDark ? '#1B2B28' : '#EAF2EF',
-  cardBorder: isDark ? '#27403B' : '#D3E4DF',
-  badge: isDark ? '#7FC1B3' : '#1D4D44',
-  badgeText: isDark ? '#0E2420' : '#FFFFFF',
+  accent: isDark ? theme.accentDark : theme.accent,
+  card: isDark ? theme.cardDark : theme.card,
+  cardBorder: isDark ? theme.cardBorderDark : theme.cardBorder,
+  badge: isDark ? theme.accentDark : theme.accent,
+  badgeText: isDark ? theme.onAccentDark : '#FFFFFF',
   coverBackground: isDark ? '#1E2624' : '#F1F3F2',
 });
 

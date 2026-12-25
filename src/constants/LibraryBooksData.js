@@ -1,19 +1,23 @@
 import Images from './Images';
+import {DevotionalThemes} from './DevotionalThemes';
 import {BookTitles} from './Books';
 
-// Subtitles are the wording printed on each cover.
+// Subtitles are the wording printed on each cover. A theme sets the
+// Library's colors while that devotional is featured (DevotionalThemes).
 export const LibraryBooksData = [
   {
     title: 'Think Bigger',
     image: Images.ThinkBigger,
     date: '2027',
     subtitle: 'Growing beyond your limits',
+    theme: DevotionalThemes.Green,
   },
   {
     title: 'God Said',
     image: Images.GodSaid,
     date: '2026',
     subtitle: '366 times “God Said” and how it applies to your life',
+    theme: DevotionalThemes.Purple,
   },
   {
     title: 'Into All The World',
