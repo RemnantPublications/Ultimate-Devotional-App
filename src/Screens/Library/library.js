@@ -185,7 +185,7 @@ export const LibraryScreen = ({navigation}) => {
 
         {upcomingByYear.map(group => (
           <View key={group.year} testID={`library-upcoming-${group.year}`}>
-            <TitleBanner title={`${Title.ComingIn} ${group.year}`} />
+            <TitleBanner title={`${Title.NewFor} ${group.year}`} />
             <View style={styles.centeredRow}>
               <BookList
                 data={group.books}
@@ -193,6 +193,7 @@ export const LibraryScreen = ({navigation}) => {
                 darkMode={darkMode.text}
                 currentYear={currentYear}
                 startDayIndex={MIN_DAY_INDEX}
+                fitCover
                 caption={`Explore it now. It becomes your daily devotional on January 1, ${group.year}.`}
               />
             </View>

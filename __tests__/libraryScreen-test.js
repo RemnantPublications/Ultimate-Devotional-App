@@ -78,7 +78,7 @@ describe('Library screen', () => {
     expect(current).toContain('God Said');
     expect(current).toContain("Read Today's Devotional");
     expect(textOf(findById(renderer, 'library-upcoming-2027'))).toContain(
-      'Coming in 2027',
+      'New for 2027',
     );
     expect(findById(renderer, 'library-previous')).toBeTruthy();
   });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {getBookCoverSource} from '../../utils/bookCoverSource';
 import {useSelector, useDispatch} from 'react-redux';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {View, TouchableOpacity, Text, FlatList, Image} from 'react-native';
@@ -60,7 +61,7 @@ export const HighlightScreen = () => {
       <View style={[styles.itemContent, darkMode.background]}>
         <View style={styles.bookSection}>
           <Image
-            source={{uri: item.devotionalCover}}
+            source={getBookCoverSource(item.devotionalCover)}
             style={styles.bookCoverImg}
           />
           <View style={styles.bookTitleSection}>

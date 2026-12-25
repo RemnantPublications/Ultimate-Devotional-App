@@ -10,6 +10,7 @@ import {BooksData, BookTitles, AudioDir} from '../src/constants/Books';
 import Images from '../src/constants/Images';
 import {LibraryBooksData} from '../src/constants/LibraryBooksData';
 import {bookDataHandler} from '../src/utils/bookDataHandler';
+import {getBookCoverSource} from '../src/utils/bookCoverSource';
 import {withLeadingDayZero} from '../src/utils/devotionalDays';
 import {
   createSearchIndex,
@@ -78,9 +79,13 @@ describe('Think Bigger in the app', () => {
       image: Images.ThinkBigger,
       date: '2027',
     });
-    expect(Images.ThinkBigger).toMatch(
-      /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/rn-ultimate-devotional\.appspot\.com\/o\/Images%2FDevotional_Book_Covers%2FThinkBigger\.jpg\?alt=media&token=/,
+    // Bundled with the app under a stable key: no Firebase URL or token.
+    expect(Images.ThinkBigger).toBe('bundled-cover:ThinkBigger');
+    expect(getBookCoverSource(Images.ThinkBigger)).toEqual(
+      require('../src/images/BookCovers/ThinkBigger.jpg'),
     );
+    // Every other cover still loads from its URL, unchanged.
+    expect(getBookCoverSource(Images.GodSaid)).toEqual({uri: Images.GodSaid});
   });
 
   test('opens with its own content, title and cover', () => {

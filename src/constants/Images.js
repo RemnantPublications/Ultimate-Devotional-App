@@ -31,8 +31,8 @@ export default {
     'https://firebasestorage.googleapis.com/v0/b/rn-ultimate-devotional.appspot.com/o/Images%2FDevotional_Book_Covers%2FIntoWorld.jpg?alt=media&token=fca7c12f-bfec-4aaf-8c38-d9bfe7943dda',
   GodSaid:
     'https://firebasestorage.googleapis.com/v0/b/rn-ultimate-devotional.appspot.com/o/Images%2FDevotional_Book_Covers%2FGodSaid.jpg?alt=media&token=62ff91d2-59a9-40fb-ba01-66e1fa43b77d',
-  ThinkBigger:
-    'https://firebasestorage.googleapis.com/v0/b/rn-ultimate-devotional.appspot.com/o/Images%2FDevotional_Book_Covers%2FThinkBigger.jpg?alt=media&token=1e1a1829-6f78-4f71-8d61-85932f58a3ed',
+  // Bundled with the app (see utils/bookCoverSource.js); no download URL.
+  ThinkBigger: 'bundled-cover:ThinkBigger',
 
   // EG White
   Education:

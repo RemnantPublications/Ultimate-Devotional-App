@@ -23,7 +23,7 @@ export const Title = {
   PreviousYear: 'Previous Devotionals',
   CurrentDevotional: 'Current Devotional',
   LatestDevotional: 'Latest Devotional',
-  ComingIn: 'Coming in',
+  NewFor: 'New for',
   ThinkBigger: 'Think Bigger',
   TheNobleCharacter: ' The Noble Character',
   PrepareForTheLastDays: 'Prepare For The Last Days',

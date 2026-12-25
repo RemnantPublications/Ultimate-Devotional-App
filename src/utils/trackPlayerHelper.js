@@ -9,6 +9,7 @@ import TrackPlayer, {
 
 import {delay} from './delayHelpers';
 import {BookTitles, AudioDir} from '../constants/Books';
+import {getBookCoverSource, isBundledCoverKey} from './bookCoverSource';
 
 let isPlayerSetup = false;
 
@@ -59,7 +60,10 @@ export const addTracks = async (
         id: 1,
         title: `${chapterTitle}`,
         artist: `${bookTitle}`,
-        artwork: `${bookCover}`,
+        // Bundled covers have no URL; pass the bundled image instead.
+        artwork: isBundledCoverKey(bookCover)
+          ? getBookCoverSource(bookCover)
+          : `${bookCover}`,
         url: urlRef,
       });
       crashlytics().log('Add Tracks if url is fetched.');

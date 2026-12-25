@@ -21,7 +21,6 @@ export const styles = {
   cover: {
     resizeMode: 'cover',
     width: wp('50%'),
-    height: wp('50%') / 0.66,
     borderRadius: 10,
   },
   title: {
