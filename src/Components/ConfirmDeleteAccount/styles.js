@@ -52,32 +52,8 @@ export const styles = {
     color: Colors.themeBlue,
     textDecorationLine: 'underline',
   },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 12,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    marginTop: 2,
-    marginRight: 10,
-    borderWidth: 2,
-    borderRadius: 4,
-    borderColor: Colors.themeBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: Colors.themeBlue,
-  },
-  checkboxMark: {
-    color: Colors.white,
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  checkboxLabel: {
-    flex: 1,
+  warning: {
+    fontWeight: '600',
   },
   busyText: {
     marginLeft: 10,

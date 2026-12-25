@@ -26,7 +26,11 @@ import {useDispatch} from 'react-redux';
 import {resetAccountState} from '@utils/accountState';
 import {deleteAccount, deletionErrorMessage} from '@utils/accountDeletion';
 import {createFirebaseDeletionSteps} from '@utils/accountDeletionFirebase';
-import {eraseDeviceData} from '@utils/deviceDataErase';
+import {
+  PREPARE_FAILED,
+  deleteAccountAndDeviceData,
+  eraseDeviceData,
+} from '@utils/deviceDataErase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {persistor} from '../../Redux/store/store';
 
@@ -102,9 +106,6 @@ export const ProfileScreen = ({navigation}) => {
   const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false); // State for delete confirmation
   const [deleting, setDeleting] = React.useState(false);
-  // On by default, so a deleted account's prayers and bookmarks are not left
-  // for the next person who signs in on this device. They can opt out.
-  const [eraseDevice, setEraseDevice] = React.useState(true);
 
   const confirmLogoutHandler = action => {
     setConfirmLogout(action);
@@ -112,7 +113,6 @@ export const ProfileScreen = ({navigation}) => {
 
   const confirmDeleteHandler = action => {
     setConfirmDelete(action);
-    setEraseDevice(true);
   };
 
   const logoutConfirm = async () => {
@@ -130,36 +130,34 @@ export const ProfileScreen = ({navigation}) => {
     }
     setDeleting(true);
     const uid = user?.uid;
-    const shouldErase = eraseDevice;
     const steps = createFirebaseDeletionSteps({
       setUser,
       clearAccountState: () => resetAccountState(dispatch),
     });
     try {
-      await deleteAccount({user, steps});
       // Device data is erased only after the account itself is gone, so a
-      // failed deletion never loses anything.
-      const erased = shouldErase
-        ? await eraseDeviceData({
-            dispatch,
-            storage: AsyncStorage,
-            persistor,
-            uid,
-          })
-        : null;
+      // failed deletion never loses anything. If the erase cannot finish now,
+      // it is finished the next time the app opens, before anyone else's
+      // account is shown.
+      const {erased} = await deleteAccountAndDeviceData({
+        uid,
+        storage: AsyncStorage,
+        runDeletion: () => deleteAccount({user, steps}),
+        erase: () =>
+          eraseDeviceData({dispatch, storage: AsyncStorage, persistor, uid}),
+      });
       setConfirmDelete(false);
-      setEraseDevice(true);
       Alert.alert(
         'Account Deleted',
-        'Your account and the highlights saved to it have been deleted.' +
-          (erased === true
-            ? ' Prayers, bookmarks and search history were erased from this device.'
-            : erased === false
-            ? ' Some prayers, bookmarks or search history may still be on this device.'
-            : ' Prayers and bookmarks are still saved on this device.'),
+        erased
+          ? 'Your account, its highlights, and the prayers, bookmarks and search history on this device have been permanently deleted.'
+          : 'Your account and its highlights have been deleted. Some prayers, bookmarks or search history are still on this device; they will be erased the next time the app opens.',
       );
     } catch (e) {
-      const message = deletionErrorMessage(e);
+      const message =
+        e?.code === PREPARE_FAILED
+          ? 'Your account could not be deleted because this device could not be prepared. Nothing was deleted. Please try again.'
+          : deletionErrorMessage(e);
       if (message) {
         Alert.alert('Account Not Deleted', message);
       }
@@ -256,12 +254,10 @@ export const ProfileScreen = ({navigation}) => {
           visible={confirmDelete}
           pressHandler={confirmDeleteHandler}
           title="Delete Account"
-          buttonTitle="Delete"
+          buttonTitle="Delete permanently"
           from="profile"
           onPressAction={deleteAccountConfirm}
           busy={deleting}
-          eraseDeviceData={eraseDevice}
-          onToggleEraseDeviceData={setEraseDevice}
           user={user}
           navigation={navigation}
         />
