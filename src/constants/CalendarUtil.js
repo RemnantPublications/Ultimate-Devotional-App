@@ -1,10 +1,20 @@
 import moment from 'moment';
 
 export const CalendarUtil = {
-  date: moment().utc().format('YYYY-MM-DD'),
-  currentYear: moment().utc().format('YYYY'),
-  prayerDate: moment().utc().format('MM-DD-YYYY'),
-  timestamp: moment().utc().valueOf(),
+  // Read on each access so the values follow the device's local date and
+  // stay correct when the app is left open past midnight.
+  get date() {
+    return moment().format('YYYY-MM-DD');
+  },
+  get currentYear() {
+    return moment().format('YYYY');
+  },
+  get prayerDate() {
+    return moment().format('MM-DD-YYYY');
+  },
+  get timestamp() {
+    return moment().valueOf();
+  },
   dataYear: moment.utc('2024').format('YYYY-MM-DD'),
 
   month: 'MMMM DD',

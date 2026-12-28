@@ -1,43 +1,34 @@
 import moment from 'moment';
 
+// Devotional entries are indexed by day of a leap year (2024): 1 = Jan 1,
+// 60 = Feb 29, 366 = Dec 31. All calculations use the device's local
+// calendar date, so a reader sees the devotional for the date on their own
+// calendar rather than the UTC date.
+
+export const MIN_DAY_INDEX = 1;
+export const MAX_DAY_INDEX = 366;
+
+const isDayIndex = value =>
+  Number.isInteger(value) && value >= MIN_DAY_INDEX && value <= MAX_DAY_INDEX;
+
+// Accepts a day index, a 'YYYY-MM-DD' string, a Date or a moment.
 export const getDayNumber = date => {
-  // Convert the date to UTC and format it to 'MM-DD'
-  const convertTo2024 = moment.utc(date).format('MM-DD');
-  // Create a new date in the '2024' year in UTC
-  const converted = moment.utc('2024-' + convertTo2024, 'YYYY-MM-DD');
-  // Return the day of the year for the converted date
-  return converted.dayOfYear();
+  if (isDayIndex(date)) {
+    return date;
+  }
+  const parsed =
+    typeof date === 'string'
+      ? moment(date, 'YYYY-MM-DD', true)
+      : moment.isMoment(date)
+      ? date.clone().local()
+      : moment(date);
+  if (!parsed.isValid()) {
+    throw new Error('Invalid date: ' + date);
+  }
+  return moment('2024-' + parsed.format('MM-DD'), 'YYYY-MM-DD').dayOfYear();
 };
 
-export const todayDayNumber = () => {
-  // Get today's date in 'MM-DD' format in UTC
-  const todayDate = moment().utc().format('MM-DD');
-  // Create a new date in the '2024' year in UTC
-  const year2024 = moment.utc('2024-' + todayDate, 'YYYY-MM-DD');
-  // Return the day of the year for today's date in '2024'
-  return year2024.dayOfYear();
-};
+export const todayDayNumber = (now = new Date()) => getDayNumber(moment(now));
 
-export const getDateFromDay = dayNumber => {
-  // Get the date from the day number in '2024' in UTC
-  return moment.utc('2024').dayOfYear(dayNumber);
-};
-
-// import moment from 'moment';
-
-// export const getDayNumber = date => {
-//   const convertTo2024 = moment(date).format('MM-DD');
-//   const converted = new Date('2024-' + convertTo2024);
-
-//   return moment(converted).dayOfYear();
-// };
-
-// export const todayDayNumber = () => {
-//   const todayDate = moment().format('MM-DD');
-//   const year2024 = new Date('2024-' + todayDate);
-//   return moment(year2024).dayOfYear();
-// };
-
-// export const getDateFromDay = dayNumber => {
-//   return moment('2024').dayOfYear(dayNumber);
-// };
+export const getDateFromDay = dayNumber =>
+  moment('2024-01-01', 'YYYY-MM-DD').dayOfYear(dayNumber);

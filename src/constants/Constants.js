@@ -20,7 +20,15 @@ export const Title = {
   All: 'All',
   Devotional: 'Devotional',
   EGWhite: 'E.G. White Commentary',
-  PreviousYear: 'Previous Years Devotionals',
+  PreviousYear: 'Previous Devotionals',
+  CurrentDevotional: 'Current Devotional',
+  LatestDevotional: 'Latest Devotional',
+  NewFor: 'New for',
+  Library: 'Library',
+  AlsoFor: 'Also for',
+  PreviousYears: 'Previous years',
+  EGWhiteCommentary: 'E.G. White commentary',
+  ThinkBigger: 'Think Bigger',
   TheNobleCharacter: ' The Noble Character',
   PrepareForTheLastDays: 'Prepare For The Last Days',
   GodKnowsTheHeart: 'God Knows The Heart',
@@ -34,5 +42,3 @@ export const Title = {
 
 // Note: Configuration for Subscription
 export const EntitlementId = 'pro';
-export const apiKey = 'mmeDdrpgBlfGCFxxfFaNrxYsvHUwPhgv';
-export const validReceiptPassword = '87b209d8006c4dd38f5849f69d649cef';

@@ -1,0 +1,13 @@
+# Fastlane only. Used through
+# fastlane/run, which sets BUNDLE_GEMFILE to this file.
+source "https://rubygems.org"
+
+ruby ">= 3.4.0"
+
+gem "fastlane", "~> 2.241.0"
+
+# Ruby 3.4 moved these out of the standard library.
+gem "benchmark"
+gem "bigdecimal"
+gem "logger"
+gem "mutex_m"

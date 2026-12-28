@@ -57,6 +57,12 @@ export const bookDataHandler = title => {
         book: BookTitles.GodSaid,
         cover: Images.GodSaid,
       };
+    case BookTitles.ThinkBigger:
+      return {
+        data: BooksData.ThinkBigger,
+        book: BookTitles.ThinkBigger,
+        cover: Images.ThinkBigger,
+      };
     // Note: EGWHite Books
     case BookTitles.Education:
       return {

@@ -67,8 +67,22 @@ test('Firebase failure preserves the user and shows an error', async () => {
   act(() => context.setUser(user));
   auth().signOut.mockRejectedValue(new Error('Failed'));
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await act(async () => context.logout());
+  let result;
+  await act(async () => {
+    result = await context.logout();
+  });
+  expect(result).toBe(false);
   expect(context.user).toBe(user);
   expect(Alert.alert).toHaveBeenCalled();
   expect(GoogleSignin.signOut).not.toHaveBeenCalled();
+});
+
+test('a successful logout reports true so account state can be reset', async () => {
+  auth().currentUser = {providerData: [{providerId: 'apple.com'}]};
+  let result;
+  await act(async () => {
+    result = await context.logout();
+  });
+  expect(result).toBe(true);
+  expect(context.user).toBeNull();
 });

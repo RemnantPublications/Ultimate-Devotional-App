@@ -22,6 +22,17 @@ import {DeleteAccountConfirmBox} from '@components/ConfirmDeleteAccount/confirm'
 import {ToggleMessage} from '@components/Toggle/ToggleMessage';
 import {ConfirmBox} from '@components/ConfirmBox/confirmBox';
 import {Platform} from 'react-native';
+import {useDispatch} from 'react-redux';
+import {resetAccountState} from '@utils/accountState';
+import {deleteAccount, deletionErrorMessage} from '@utils/accountDeletion';
+import {createFirebaseDeletionSteps} from '@utils/accountDeletionFirebase';
+import {
+  PREPARE_FAILED,
+  deleteAccountAndDeviceData,
+  eraseDeviceData,
+} from '@utils/deviceDataErase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {persistor} from '../../Redux/store/store';
 
 const menuItems = [
   {
@@ -90,9 +101,11 @@ const MenuItems = ({iconName, navigateTo, itemTitle, onPress}) => {
 
 export const ProfileScreen = ({navigation}) => {
   const {colors} = useTheme();
-  const {user, logout} = React.useContext(AuthContext);
+  const {user, setUser, logout} = React.useContext(AuthContext);
+  const dispatch = useDispatch();
   const [confirmLogout, setConfirmLogout] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false); // State for delete confirmation
+  const [deleting, setDeleting] = React.useState(false);
 
   const confirmLogoutHandler = action => {
     setConfirmLogout(action);
@@ -102,19 +115,55 @@ export const ProfileScreen = ({navigation}) => {
     setConfirmDelete(action);
   };
 
-  const logoutConfirm = () => {
+  const logoutConfirm = async () => {
     setConfirmLogout(false);
-    logout();
+    // Only after a successful sign-out, so a failed one changes nothing.
+    if (await logout()) {
+      resetAccountState(dispatch);
+    }
   };
 
-  const deleteAccountConfirm = () => {
-    setConfirmDelete(false);
-    // Add account deletion logic here, for example, making an API call to delete the account
-    Alert.alert(
-      'Account Deleted',
-      'Your account has been successfully deleted.',
-    );
-    logout(); // Logout user after deletion
+  // Success is only shown after the account has actually been deleted.
+  const deleteAccountConfirm = async () => {
+    if (deleting) {
+      return;
+    }
+    setDeleting(true);
+    const uid = user?.uid;
+    const steps = createFirebaseDeletionSteps({
+      setUser,
+      clearAccountState: () => resetAccountState(dispatch),
+    });
+    try {
+      // Device data is erased only after the account itself is gone, so a
+      // failed deletion never loses anything. If the erase cannot finish now,
+      // it is finished the next time the app opens, before anyone else's
+      // account is shown.
+      const {erased} = await deleteAccountAndDeviceData({
+        uid,
+        storage: AsyncStorage,
+        runDeletion: () => deleteAccount({user, steps}),
+        erase: () =>
+          eraseDeviceData({dispatch, storage: AsyncStorage, persistor, uid}),
+      });
+      setConfirmDelete(false);
+      Alert.alert(
+        'Account Deleted',
+        erased
+          ? 'Your account, its highlights, and the prayers, bookmarks and search history on this device have been permanently deleted.'
+          : 'Your account and its highlights have been deleted. Some prayers, bookmarks or search history are still on this device; they will be erased the next time the app opens.',
+      );
+    } catch (e) {
+      const message =
+        e?.code === PREPARE_FAILED
+          ? 'Your account could not be deleted because this device could not be prepared. Nothing was deleted. Please try again.'
+          : deletionErrorMessage(e);
+      if (message) {
+        Alert.alert('Account Not Deleted', message);
+      }
+    } finally {
+      setDeleting(false);
+    }
   };
 
   React.useEffect(() => {
@@ -205,9 +254,10 @@ export const ProfileScreen = ({navigation}) => {
           visible={confirmDelete}
           pressHandler={confirmDeleteHandler}
           title="Delete Account"
-          buttonTitle="Delete"
+          buttonTitle="Delete permanently"
           from="profile"
           onPressAction={deleteAccountConfirm}
+          busy={deleting}
           user={user}
           navigation={navigation}
         />

@@ -57,3 +57,22 @@ buck-out/
 
 # CocoaPods
 /ios/Pods/
+
+# fastlane: credentials and build output never go in this public repository
+fastlane/.env
+fastlane/.env.*
+!fastlane/.env.example
+fastlane/vendor/
+fastlane/builds/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/test_output/
+*.ipa
+*.dSYM.zip
+*.xcarchive
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.jks
+*service-account*.json

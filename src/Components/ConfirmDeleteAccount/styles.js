@@ -11,6 +11,10 @@ export const styles = {
     padding: 30,
     marginHorizontal: 30,
     borderRadius: 15,
+    maxHeight: '90%',
+  },
+  descScroll: {
+    flexGrow: 0,
   },
   buttonTitleText: {
     fontWeight: 'bold',
@@ -38,5 +42,22 @@ export const styles = {
   cancelText: {
     fontSize: 16,
     color: Colors.themeBlue,
+  },
+  notice: {
+    marginTop: 12,
+  },
+  linkText: {
+    marginTop: 8,
+    fontSize: 16,
+    color: Colors.themeBlue,
+    textDecorationLine: 'underline',
+  },
+  warning: {
+    fontWeight: '600',
+  },
+  busyText: {
+    marginLeft: 10,
+    fontSize: 16,
+    color: Colors.gray800,
   },
 };

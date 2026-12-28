@@ -1,4 +1,5 @@
 import React from 'react';
+import {getBookCoverSource} from '../../utils/bookCoverSource';
 import {useSelector, useDispatch} from 'react-redux';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import {View, TouchableOpacity, Text, FlatList, Image} from 'react-native';
@@ -37,7 +38,10 @@ export const BookmarkScreen = () => {
     return (
       <View style={[styles.itemContent, darkMode.background]}>
         <View style={styles.bookSection}>
-          <Image source={{uri: item.bookCover}} style={styles.bookCoverImg} />
+          <Image
+            source={getBookCoverSource(item.bookCover)}
+            style={styles.bookCoverImg}
+          />
           <View style={styles.bookTitleSection}>
             <Text style={[styles.bookTitle, darkMode.text]}>
               {item.bookTitle}
